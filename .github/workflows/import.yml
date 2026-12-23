@@ -1,0 +1,41 @@
+name: Import (temporary)
+
+# One-off: unpacks the source archive that is uploaded through the web page,
+# commits its content as a normal commit and removes the archive.
+# This file is deleted right afterwards.
+on:
+  push:
+    paths: ['*.zip', '.github/workflows/import.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Unpack the archive and commit its content
+        run: |
+          set -euo pipefail
+          archive=$(ls ./*.zip 2>/dev/null | head -n 1 || true)
+          if [ -z "$archive" ]; then
+            echo "::notice::No source archive in the repository yet; nothing to import."
+            exit 0
+          fi
+          echo "7d1cdc74848c7ceeb611212f66fa06e92dcb73c2d957aef211eccede495b4559  $archive" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/source"
+          unzip -q "$archive" -d "$RUNNER_TEMP/source"
+          root=$(echo "$RUNNER_TEMP"/source/*/)
+          # A workflow is not allowed to add workflow files; they are added separately.
+          rm -r "${root}.github/workflows"
+          git rm -q "$archive"
+          cp -a "${root}." .
+          git add -A
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m 'better Hofmann MenueLounge 3.7.0'
+          git rev-parse 'HEAD^{tree}'
+          git push
