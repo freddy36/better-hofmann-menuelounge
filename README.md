@@ -148,11 +148,12 @@ workflow.
 
 ### Releasing
 
-1. Describe the release in `CHANGELOG.md` and commit.
-2. `npm version minor` (or `patch`, `major`, `3.9.0`): raises the version in `package.json`
-   and `extension/manifest.json`, commits and tags.
-3. `git push --follow-tags`: the tag starts the release workflow, which runs all checks,
-   attaches the zip to a GitHub release and sends it to the Chrome Web Store for review.
+1. `npm version minor --no-git-tag-version` (or `patch`, `major`, `3.9.0`): raises the
+   version in `package.json` and `extension/manifest.json`.
+2. Describe the release in `CHANGELOG.md`, commit, and open a pull request.
+3. Merge it. Every commit on `main` runs all checks and attaches the zip to a GitHub
+   release: a new version becomes `vX.Y.Z` and is sent to the Chrome Web Store for review,
+   any other commit becomes a pre-release `vX.Y.Z-build.N`.
 
 The store step needs a one-time set-up, and the very first store submission is done by
 hand. Both are described in [docs/PUBLISHING.md](docs/PUBLISHING.md).

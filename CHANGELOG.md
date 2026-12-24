@@ -23,6 +23,11 @@ All notable changes to this project are documented here. Versions follow
 
 - `npm run check` fails when a language lacks a text.
 
+### Changed
+
+- **A release for every commit on `main`,** instead of one per pushed version tag. A new
+  version becomes `vX.Y.Z` (and goes to the store), other commits become pre-releases.
+
 ## 3.7.0 – 2026-12-23
 
 ### Added
