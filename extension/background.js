@@ -67,6 +67,10 @@ const MESSAGE_HANDLERS = {
     if (!sitePageUrl(sender)) throw new Error('not allowed');
     await BHML.reminder.onSignedIn();
   },
+  [BHML.MSG.messages]: (message, sender) => {
+    if (!sitePageUrl(sender)) throw new Error('not allowed');
+    return BHML.readMessages(message.language);
+  },
   [BHML.MSG.loadCredentials]: (_message, sender) => {
     if (!isLoginPage(sender)) throw new Error('not allowed');
     return BHML.vault.load();

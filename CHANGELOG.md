@@ -3,6 +3,31 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 3.8.0 – 2026-12-24
+
+### Added
+
+- **English.** Every text of the extension now exists in German and English; before, only
+  its name and description were translated.
+- **The extension speaks the language of the site.** Buttons, ratings and dialogs follow the
+  language of the page, and the popup and notifications follow the one last used on the
+  site, whatever the browser's language is.
+
+### Fixed
+
+- On the English site, the "Available items" link, the sign-in trip, one-click orders and
+  notification clicks no longer lead to the German pages.
+- "Show all orders of the month" also works on the English order history.
+
+### Internal
+
+- `npm run check` fails when a language lacks a text.
+
+### Changed
+
+- **A release for every commit on `main`,** instead of one per pushed version tag. A new
+  version becomes `vX.Y.Z` (and goes to the store), other commits become pre-releases.
+
 ## 3.7.0 – 2026-12-23
 
 ### Added

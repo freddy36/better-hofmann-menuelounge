@@ -1,9 +1,12 @@
 name: Release
 
-# Pushing a version tag (v3.7.0, as `npm version` creates it) runs every check,
-# builds the store package, attaches it to a GitHub release and, once the
-# repository has been given access to the store, uploads it to the Chrome Web
-# Store and submits it for review.
+# Every commit on main (a merged pull request or a direct push) runs every check,
+# builds the store package and attaches it to a GitHub release:
+#
+#   - a manifest version that has no release yet becomes release vX.Y.Z and, once
+#     the repository has been given access to the store, is uploaded to the Chrome
+#     Web Store and submitted for review;
+#   - any other commit becomes a pre-release vX.Y.Z-build.N, which stays on GitHub.
 #
 # The store part is skipped until the repository variable CWS_EXTENSION_ID
 # exists. The one-time set-up is described in docs/PUBLISHING.md.
@@ -13,7 +16,7 @@ name: Release
 
 on:
   push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
@@ -29,25 +32,28 @@ on:
 permissions:
   contents: read
 
-# One release at a time; a second one waits instead of interrupting an upload.
+# Grouped by commit, so that quick successive merges each get their release
+# (a shared group would cancel all but the newest waiting run).
 concurrency:
-  group: release
+  group: release-${{ inputs.tag || github.sha }}
   cancel-in-progress: false
 
 jobs:
   package:
     uses: ./.github/workflows/package.yml
     with:
-      ref: ${{ inputs.tag || github.ref }}
-      tag: ${{ inputs.tag || github.ref_name }}
+      ref: ${{ inputs.tag || github.sha }}
+      tag: ${{ inputs.tag }}
 
   github-release:
     name: GitHub release
     needs: package
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      new_version: ${{ steps.release.outputs.new_version }}
     permissions:
-      contents: write # create the release and attach the zip
+      contents: write # create the tag and the release, attach the zip
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -55,24 +61,53 @@ jobs:
           path: dist
 
       - name: Create the release, or replace the file of an existing one
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ inputs.tag || github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          VERSION: ${{ needs.package.outputs.version }}
         run: |
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" dist/*.zip --clobber
-          elif [ -s dist/release-notes.md ]; then
-            gh release create "$TAG" dist/*.zip --verify-tag --title "$TAG" --notes-file dist/release-notes.md
-          else
-            gh release create "$TAG" dist/*.zip --verify-tag --title "$TAG" --generate-notes
+          tag=$INPUT_TAG
+          new_version=false
+          options=(--verify-tag)
+          if [ -z "$tag" ]; then
+            tag="v$VERSION"
+            # The commit the version tag points at; empty if there is no such tag.
+            tagged=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" \
+              --jq ".[] | select(.ref == \"refs/tags/$tag\") | .object.sha")
+            if [ -n "$tagged" ]; then
+              tagged=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
+            fi
+            options=(--target "$GITHUB_SHA")
+            if [ -z "$tagged" ] || [ "$tagged" = "$GITHUB_SHA" ]; then
+              new_version=true
+            else
+              tag="v$VERSION-build.$GITHUB_RUN_NUMBER"
+              options+=(--prerelease)
+            fi
           fi
+
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" dist/*.zip --clobber
+          elif [[ $tag != *-build.* && -s dist/release-notes.md ]]; then
+            gh release create "$tag" dist/*.zip "${options[@]}" --title "$tag" --notes-file dist/release-notes.md
+          else
+            gh release create "$tag" dist/*.zip "${options[@]}" --title "$tag" --generate-notes
+          fi
+          echo "new_version=$new_version" >> "$GITHUB_OUTPUT"
 
   chrome-web-store:
     name: Chrome Web Store
     needs: [package, github-release]
     # CWS_EXTENSION_ID has to be a repository variable (not an environment one) to be seen here.
-    if: vars.CWS_EXTENSION_ID != '' && inputs.store != 'skip'
+    # A push to main reaches the store only with a new version; by hand, any tag can be sent.
+    if: >-
+      vars.CWS_EXTENSION_ID != '' && inputs.store != 'skip' &&
+      (github.event_name == 'workflow_dispatch' || needs.github-release.outputs.new_version == 'true')
+    concurrency:
+      group: chrome-web-store
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

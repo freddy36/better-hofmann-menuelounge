@@ -40,6 +40,10 @@ BHML.ui = (() => {
     location.href = url;
   };
 
+  /** The site's paths and URLs in the language of the current page. */
+  const sitePaths = () => BHML.sitePaths(BHML.languageOfPath(location.pathname));
+  const siteUrls = () => BHML.siteUrls(BHML.languageOfPath(location.pathname));
+
   /**
    * Shows a short message at the top of the page.
    * @param {string} message
@@ -100,5 +104,5 @@ BHML.ui = (() => {
       dialog.showModal();
     });
 
-  return { el, isShown, navigate, toast, confirm };
+  return { el, isShown, navigate, sitePaths, siteUrls, toast, confirm };
 })();

@@ -15,30 +15,53 @@ globalThis.BHML = (() => {
 
   const ORIGIN = 'https://menuelounge.com';
 
-  /** Site paths, relative to ORIGIN. */
-  const PATHS = Object.freeze({
-    login: '/de_DE/login',
-    logout: '/de_DE/logout',
-    cart: '/de_DE/cart',
-    cartAdd: '/de_DE/cart/add',
-    orders: '/de_DE/my-account/orders',
-    catalog: '/de_DE/Betriebsverpflegung/c/10000',
+  /**
+   * The site's two languages: the prefix of their paths and the translated name
+   * of the catalog category.
+   */
+  const SITES = Object.freeze({
+    de: Object.freeze({ prefix: '/de_DE', catalog: 'Betriebsverpflegung' }),
+    en: Object.freeze({ prefix: '/en_DE', catalog: 'Business-Catering' }),
   });
 
+  /** The language a site path belongs to ('de' or 'en'), or null. */
+  const languageOfPath = (pathname) =>
+    /^\/(de|en)(?:_[A-Z]{2})?(?:\/|$)/.exec(pathname)?.[1] ?? null;
+
+  /** Site paths, relative to ORIGIN, in one language (German when unknown). */
+  const sitePaths = (language) => {
+    const { prefix, catalog } = Object.hasOwn(SITES, language) ? SITES[language] : SITES.de;
+    return Object.freeze({
+      login: `${prefix}/login`,
+      logout: `${prefix}/logout`,
+      cart: `${prefix}/cart`,
+      cartAdd: `${prefix}/cart/add`,
+      orders: `${prefix}/my-account/orders`,
+      catalog: `${prefix}/${catalog}/c/10000`,
+    });
+  };
+
+  /** Absolute URLs for the same paths. */
+  const siteUrls = (language) =>
+    Object.freeze(
+      Object.fromEntries(
+        Object.entries(sitePaths(language)).map(([name, path]) => [name, ORIGIN + path]),
+      ),
+    );
+
   /**
-   * Which page is this? The site also exists with other language prefixes
-   * (e.g. /en/…), so these look at the part of the path behind the prefix.
+   * The German paths: what the background checks read, because the parsing
+   * below relies on the German wording of the cart page.
    */
+  const PATHS = sitePaths('de');
+  const URLS = siteUrls('de');
+
+  /** Which page is this? These look at the part of the path behind the language prefix. */
   const PAGE = Object.freeze({
     isLogin: (pathname) => /\/login(\/|$)/.test(pathname),
     isOrders: (pathname) => /\/my-account\/orders(\/|$)/.test(pathname),
-    isCatalog: (pathname) => pathname.endsWith('/Betriebsverpflegung/c/10000'),
+    isCatalog: (pathname) => pathname.endsWith('/c/10000'),
   });
-
-  /** Absolute URLs for the same paths. */
-  const URLS = Object.freeze(
-    Object.fromEntries(Object.entries(PATHS).map(([name, path]) => [name, ORIGIN + path])),
-  );
 
   /** Every chrome.storage.local key the extension uses, in one typo-proof place. */
   const KEYS = Object.freeze({
@@ -48,6 +71,7 @@ globalThis.BHML = (() => {
     // --- personal ratings ---
     ratings: 'ratings', // { [productId | normalizedName]: { r: 'good'|'neutral'|'bad', name } }
     nameToId: 'nameToId', // { [normalizedName]: productId } lookup cache
+    siteLanguage: 'siteLanguage', // 'de' | 'en': last used on the site; the extension speaks it
     // --- reminder settings ---
     enabled: 'enabled',
     reminderDays: 'reminderDays', // weekdays to remind on, as Date#getDay() numbers (0 = Sunday)
@@ -96,6 +120,7 @@ globalThis.BHML = (() => {
     checkNow: 'reminder:check',
     testNotification: 'reminder:test',
     signedIn: 'session:signed-in', // a site page noticed that the user has signed in
+    messages: 'i18n:messages', // a site page asks for the texts in the site's language
     saveCredentials: 'credentials:save',
     loadCredentials: 'credentials:load',
     clearCredentials: 'credentials:clear',
@@ -118,10 +143,59 @@ globalThis.BHML = (() => {
   });
 
   // ---- i18n -----------------------------------------------------------------
+  // chrome.i18n always answers in the browser's language. The extension follows
+  // the language of the site instead, so it can put the other table in its place.
+
+  /** A _locales table that overrides the browser's language, or null. */
+  let messages = null;
+
+  const useMessages = (table) => {
+    messages = table ?? null;
+  };
+
+  /** Fills the $NAME$ placeholders of one _locales entry, the way chrome.i18n does. */
+  const formatMessage = ({ message, placeholders = {} }, substitutions) => {
+    const contents = new Map(
+      Object.entries(placeholders).map(([name, { content }]) => [name.toLowerCase(), content]),
+    );
+    return message.replace(/\$\$|\$([A-Za-z0-9_@]+)\$/g, (match, name) => {
+      if (!name) return '$';
+      const content = contents.get(name.toLowerCase()) ?? '';
+      return content.replace(/\$(\d)/g, (_, n) => String(substitutions[n - 1] ?? ''));
+    });
+  };
 
   /** Localized UI string from _locales (falls back to the key so gaps are visible). */
-  const t = (key, ...substitutions) =>
-    chrome.i18n.getMessage(key, substitutions.map(String)) || key;
+  const t = (key, ...substitutions) => {
+    if (messages && Object.hasOwn(messages, key)) {
+      return formatMessage(messages[key], substitutions);
+    }
+    return chrome.i18n.getMessage(key, substitutions.map(String)) || key;
+  };
+
+  /** Reads one _locales table; works in the extension's own contexts (popup, worker). */
+  const readMessages = async (language) => {
+    if (!Object.hasOwn(SITES, language)) return null;
+    try {
+      const response = await fetch(chrome.runtime.getURL(`_locales/${language}/messages.json`));
+      return response.ok ? await response.json() : null;
+    } catch {
+      return null;
+    }
+  };
+
+  /**
+   * Makes t() answer in `language` ('de', 'en', or anything else for the
+   * browser's own). Nothing is loaded when the browser already speaks it.
+   *
+   * @param {string|null|undefined} language
+   * @param {(language: string) => Promise<object|null>} [load] content scripts ask the worker
+   */
+  const useLanguage = async (language, load = readMessages) => {
+    const needed =
+      Object.hasOwn(SITES, language) && chrome.i18n.getMessage('uiLanguage') !== language;
+    useMessages(needed ? await load(language) : null);
+  };
 
   // ---- date / time helpers ----------------------------------------------------
 
@@ -359,6 +433,10 @@ globalThis.BHML = (() => {
   // Not frozen: feature modules (BHML.vault, BHML.reminder, BHML.ui, …) attach themselves.
   return {
     ORIGIN,
+    SITES,
+    languageOfPath,
+    sitePaths,
+    siteUrls,
     PATHS,
     PAGE,
     URLS,
@@ -370,6 +448,9 @@ globalThis.BHML = (() => {
     MSG,
     CHECK,
     t,
+    useMessages,
+    readMessages,
+    useLanguage,
     pad2,
     ymd,
     deDate,

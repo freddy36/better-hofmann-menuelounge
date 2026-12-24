@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Packs extension/ into dist/better-hofmann-menuelounge-v<version>.zip, the
+ * Packs extension/ into dist/better-hofmann-menuelounge-extension-v<version>.zip, the
  * file to upload to the Chrome Web Store (manifest.json at the top level).
  *
  * No dependencies (the ZIP writer is scripts/lib/zip.mjs). Entries are sorted
@@ -47,7 +47,7 @@ const entries = walk(EXTENSION)
 entries.push({ name: 'LICENSE', data: readFileSync(join(ROOT, 'LICENSE')) });
 
 const archive = zip(entries);
-const target = join(DIST, `better-hofmann-menuelounge-v${version}.zip`);
+const target = join(DIST, `better-hofmann-menuelounge-extension-v${version}.zip`);
 mkdirSync(DIST, { recursive: true });
 writeFileSync(target, archive);
 

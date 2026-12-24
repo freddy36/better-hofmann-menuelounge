@@ -1,8 +1,7 @@
 name: CI
 
+# Pull requests only: commits on main run the same checks in the Release workflow.
 on:
-  push:
-    branches: [main]
   pull_request:
 
 permissions:

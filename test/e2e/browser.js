@@ -45,6 +45,8 @@ export const launchWithExtension = async (sitePort) => {
     userDataDir: profile,
     defaultViewport: { width: 1366, height: 900 },
     protocolTimeout: 30000,
+    // A German browser. On Linux the UI language comes from the environment, not --lang.
+    env: { ...process.env, LANGUAGE: 'de_DE', LANG: 'de_DE.UTF-8' },
     args: [
       '--no-sandbox',
       '--no-proxy-server',

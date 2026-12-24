@@ -131,7 +131,7 @@ describe('extension in Chrome', { skip }, () => {
     });
 
     test('Chrome fills the placeholders of the German messages', async () => {
-      // English browsers get the German texts too: only name and description are translated.
+      // The test browser is German (see browser.js).
       const texts = await control.evaluate(() => ({
         reminder: chrome.i18n.getMessage('notifyMessage', ['12:30']),
         urgent: chrome.i18n.getMessage('notifyUrgentTitle', ['12:30']),
@@ -148,6 +148,50 @@ describe('extension in Chrome', { skip }, () => {
       assert.match(texts.signInUrgentText, /= 10 Min später erinnern\)$/);
       assert.equal(texts.snooze, 'Snooze 45 Min');
       assert.equal(texts.blocked, 'Benachrichtigung blockiert (abc).');
+    });
+  });
+
+  // ---- languages ------------------------------------------------------------------------------
+
+  describe('English', () => {
+    const EN_CATALOG = '/en_DE/Business-Catering/c/10000';
+
+    test("the extension's own placeholders match what Chrome fills in", async () => {
+      const differences = await control.evaluate(async () => {
+        const table = await BHML.readMessages('de');
+        BHML.useMessages(table);
+        const result = Object.keys(table).filter(
+          (key) => BHML.t(key, 'a$1', 'b') !== chrome.i18n.getMessage(key, ['a$1', 'b']),
+        );
+        BHML.useMessages(null);
+        return result;
+      });
+      assert.deepEqual(differences, []);
+    });
+
+    test('the English site gets English buttons and a popup to match', async () => {
+      await signIn();
+      const page = await open(EN_CATALOG);
+      assert.equal(await text(page, '.nav-general a.bhml-catalog-btn'), 'Available items');
+      assert.equal(await text(page, '.bhml-order-btn'), 'Order now');
+
+      const popup = await newTab();
+      await popup.goto(ext.popupUrl);
+      await popup.waitForFunction(() => document.getElementById('notifyAfter').value !== '');
+      assert.equal(await text(popup, 'h2'), 'Order reminder');
+      assert.equal(await text(popup, '#save'), 'Save settings');
+      assert.equal(await popup.evaluate(() => document.documentElement.lang), 'en');
+      assert.deepEqual(problems, []);
+    });
+
+    test('a one-click order from the English site stays English', async () => {
+      await signIn();
+      const page = await open(EN_CATALOG);
+      await page.click('.bhml-order-btn');
+      assert.match(await toastText(page), /Order placed/);
+      assert.equal(new URL(page.url()).pathname, '/en_DE/my-account/orders');
+      assert.equal(site.state.placedOrders, 1);
+      assert.ok(site.state.requests.includes('POST /en_DE/cart/add'));
     });
   });
 
@@ -293,6 +337,16 @@ describe('extension in Chrome', { skip }, () => {
       const page = await open(ORDERS);
       const state = await grid(page);
       assert.equal(state.renders[0], 15, 'no flash of only ten rows');
+      assert.deepEqual({ rows: state.rows, pager: state.pager }, { rows: 15, pager: 'all' });
+      assert.deepEqual(problems, []);
+    });
+
+    test('does so on the English order history too', async () => {
+      await signIn();
+      fillHistory(15, 0);
+      const page = await open('/en_DE/my-account/orders');
+      const state = await grid(page);
+      assert.equal(state.renders[0], 15);
       assert.deepEqual({ rows: state.rows, pager: state.pager }, { rows: 15, pager: 'all' });
       assert.deepEqual(problems, []);
     });

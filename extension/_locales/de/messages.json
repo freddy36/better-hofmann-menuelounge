@@ -6,6 +6,10 @@
     "message": "Inoffiziell für menuelounge.com: Bestell-Erinnerung, Bestellen mit einem Klick, eigene Menü-Bewertungen, optionaler Auto-Login.",
     "description": "Manifest description; the Chrome Web Store allows at most 132 characters."
   },
+  "uiLanguage": {
+    "message": "de",
+    "description": "Language of this file; compared with the language of the site."
+  },
 
   "catalogButton": {
     "message": "verfügbare Artikel"

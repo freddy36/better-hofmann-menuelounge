@@ -33,14 +33,14 @@ BHML.reminder = (() => {
   // ---- the two things the user can be asked for ---------------------------------------
 
   /**
-   * `texts` gives title, message and the label of the first button; `url` is
-   * where the user is taken to act on it.
+   * `texts` gives title, message and the label of the first button; `page` is
+   * where on the site the user is taken to act on it.
    */
   const ASK = Object.freeze({
     order: Object.freeze({
       id: NOTIFICATION.reminder,
       urgentId: NOTIFICATION.urgent,
-      url: BHML.URLS.catalog,
+      page: 'catalog',
       texts: (time, urgent, snoozeMin) =>
         urgent
           ? {
@@ -57,7 +57,7 @@ BHML.reminder = (() => {
     signIn: Object.freeze({
       id: NOTIFICATION.login,
       urgentId: NOTIFICATION.loginUrgent,
-      url: BHML.URLS.login,
+      page: 'login',
       texts: (time, urgent, snoozeMin) =>
         urgent
           ? {
@@ -96,11 +96,19 @@ BHML.reminder = (() => {
 
   const clearAll = (ids) => Promise.all(ids.map(clearNotification));
 
+  /** Notifications speak the language last used on the site, else the browser's. */
+  const speakSiteLanguage = async () => {
+    const language = await BHML.getOne(K.siteLanguage, null);
+    await BHML.useLanguage(language);
+    return language;
+  };
+
   /** Takes down whatever the reminder is currently showing. */
   const clearReminders = () => clearAll(ASK_IDS);
 
   /** Shows one notification of the given kind, replacing any other of the reminder's. */
   const show = async (ask, deadlineMs, urgent, snoozeMin) => {
+    await speakSiteLanguage();
     const { title, message, action } = ask.texts(BHML.hhmm(deadlineMs), urgent, snoozeMin);
     await clearReminders();
     return createNotification(urgent ? ask.urgentId : ask.id, {
@@ -115,14 +123,16 @@ BHML.reminder = (() => {
   };
 
   /** @returns {Promise<string|null>} error message, or null when the notification was shown */
-  const sendTest = () =>
-    createNotification(NOTIFICATION.test, {
+  const sendTest = async () => {
+    await speakSiteLanguage();
+    return createNotification(NOTIFICATION.test, {
       type: 'basic',
       iconUrl: ICON_URL,
       title: t('extName'),
       message: t('notifyTestMessage'),
       priority: 2,
     });
+  };
 
   // ---- user answers ------------------------------------------------------------------
 
@@ -133,7 +143,10 @@ BHML.reminder = (() => {
 
   const skipToday = () => BHML.set({ [K.skipDate]: BHML.ymd() });
 
-  const openTab = (url) => chrome.tabs.create({ url, active: true });
+  const openPage = async (page) => {
+    const language = await BHML.getOne(K.siteLanguage, null);
+    await chrome.tabs.create({ url: BHML.siteUrls(language)[page], active: true });
+  };
 
   /**
    * First button: snooze, or on an urgent notification "do it now" (order or
@@ -144,7 +157,7 @@ BHML.reminder = (() => {
     if (!ask) return;
     await clearNotification(id);
     if (buttonIndex !== 0) await skipToday();
-    else if (id === ask.urgentId) await openTab(ask.url);
+    else if (id === ask.urgentId) await openPage(ask.page);
     else await snooze();
   };
 
@@ -154,7 +167,7 @@ BHML.reminder = (() => {
     if (!ask) return;
     await clearNotification(id);
     if (id === ask.urgentId) await snooze(URGENT_SNOOZE_MIN);
-    else await openTab(ask.url);
+    else await openPage(ask.page);
   };
 
   /** The user has signed in on the site: asking for it is no longer needed. */

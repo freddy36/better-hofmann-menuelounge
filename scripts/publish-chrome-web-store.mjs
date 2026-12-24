@@ -541,7 +541,7 @@ export const release = async ({
 const packagePath = (file) => {
   if (file) return file;
   const { version } = JSON.parse(readFileSync(join(ROOT, 'extension', 'manifest.json'), 'utf8'));
-  return join(ROOT, 'dist', `better-hofmann-menuelounge-v${version}.zip`);
+  return join(ROOT, 'dist', `better-hofmann-menuelounge-extension-v${version}.zip`);
 };
 
 export const main = async ({

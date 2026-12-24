@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { createChrome } from '../helpers/chrome-mock.js';
+import { TABLES, createChrome } from '../helpers/chrome-mock.js';
 import { fakeFetch, loadScripts, plain } from '../helpers/load.js';
 import {
   PRODUCTS,
@@ -34,6 +34,7 @@ const setUp = ({ storage = {}, cart = EMPTY_CART, orders = [] } = {}) => {
   const mock = createChrome({ storage });
   const { fetch, calls } = fakeFetch({
     [CART]: cart,
+    '/_locales/en/messages.json': JSON.stringify(TABLES.en),
     [ORDERS]: Array.isArray(orders) ? ordersPage({ orders }) : orders,
   });
   const { BHML } = loadScripts({ chrome: mock.chrome, fetch }, [
@@ -451,5 +452,25 @@ describe('test notification', () => {
       notifications.shown.get(reminder.NOTIFICATION.test).message,
       /Test-Benachrichtigung/,
     );
+  });
+});
+
+describe('language of the notifications', () => {
+  test('follows the language last used on the site', async () => {
+    const { reminder, notifications, tabs } = setUp({ storage: { siteLanguage: 'en' } });
+    await reminder.check(TODAY);
+    const shown = notifications.shown.get(reminder.NOTIFICATION.reminder);
+    assert.equal(shown.title, 'MenueLounge: nothing ordered yet');
+    assert.match(shown.message, /orders close at 12:30/);
+    assert.deepEqual(plain(shown.buttons), [{ title: 'Snooze 30 min' }, { title: 'Skip today' }]);
+    await reminder.onClicked(reminder.NOTIFICATION.reminder);
+    assert.equal(tabs.created[0].url, 'https://menuelounge.com/en_DE/Business-Catering/c/10000');
+  });
+
+  test("is the browser's while the site has not been visited", async () => {
+    const { reminder, notifications } = setUp();
+    await reminder.check(TODAY);
+    const shown = notifications.shown.get(reminder.NOTIFICATION.reminder);
+    assert.equal(shown.title, 'MenueLounge – noch nicht bestellt');
   });
 });

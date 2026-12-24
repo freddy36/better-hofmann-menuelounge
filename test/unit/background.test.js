@@ -226,3 +226,15 @@ describe('messages', () => {
     assert.match(response.error, /non-empty/);
   });
 });
+
+describe('language tables', () => {
+  test('go to pages of the site only, and only for the two languages', async () => {
+    const { send } = await setUp();
+    const request = { type: 'i18n:messages', language: 'en' };
+    assert.equal((await send(request, POPUP)).ok, false);
+    assert.deepEqual(await send({ ...request, language: '../../manifest' }, CATALOG_PAGE), {
+      ok: true,
+      result: null,
+    });
+  });
+});

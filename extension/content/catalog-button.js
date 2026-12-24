@@ -23,7 +23,7 @@ BHML.catalogButton = (() => {
 
     const button = el('a', {
       className: 'bhml-catalog-btn',
-      href: BHML.URLS.catalog,
+      href: BHML.ui.siteUrls().catalog,
       text: BHML.t('catalogButton'),
     });
 
