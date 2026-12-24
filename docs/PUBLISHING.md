@@ -60,7 +60,7 @@ by hand. [Docs](https://developer.chrome.com/docs/webstore/using-api)
 
 ### 2.2 Package
 
-- [ ] `npm run build` → upload `dist/better-hofmann-menuelounge-v<version>.zip`
+- [ ] `npm run build` → upload `dist/better-hofmann-menuelounge-extension-v<version>.zip`
       (**Add new item**). The manifest must be at the top level of the zip; the build takes
       care of that. The same zip is attached to every GitHub release.
 

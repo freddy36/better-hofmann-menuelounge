@@ -97,7 +97,7 @@ npm run lint        # ESLint + Prettier
 npm run check       # manifest, files, message keys, store limits
 npm test            # unit tests (Node test runner, jsdom)
 npm run test:e2e    # the real extension in Chrome against a mock of the site
-npm run build       # dist/better-hofmann-menuelounge-v<version>.zip for the store
+npm run build       # dist/better-hofmann-menuelounge-extension-v<version>.zip for the store
 npm run verify      # lint + check + unit tests + build
 npm run store:status   # what the Chrome Web Store has published / in review (needs access)
 ```
