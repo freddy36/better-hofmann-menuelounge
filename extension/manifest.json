@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extName__",
+  "version": "3.7.0",
+  "description": "__MSG_extDesc__",
+  "default_locale": "de",
+  "minimum_chrome_version": "111",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["alarms", "notifications", "storage"],
+  "host_permissions": ["https://menuelounge.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "__MSG_extName__",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://menuelounge.com/*"],
+      "css": ["content/content.css"],
+      "js": [
+        "shared.js",
+        "content/ui.js",
+        "content/ratings.js",
+        "content/order.js",
+        "content/catalog-button.js",
+        "content/login.js",
+        "content/main.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://menuelounge.com/de_DE/my-account/orders*"],
+      "js": ["content/page-main.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    }
+  ]
+}

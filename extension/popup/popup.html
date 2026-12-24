@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>better Hofmann MenueLounge</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1 data-i18n="extName">better Hofmann MenueLounge</h1>
+      <p data-i18n="popupUnofficial"></p>
+    </header>
+
+    <main>
+      <section aria-labelledby="reminder-heading">
+        <h2 id="reminder-heading" data-i18n="popupReminderHeading"></h2>
+
+        <label class="toggle">
+          <span data-i18n="popupEnabled"></span>
+          <input type="checkbox" id="enabled" />
+        </label>
+
+        <fieldset class="days">
+          <legend data-i18n="popupDays"></legend>
+          <div id="days" class="days__list"></div>
+        </fieldset>
+
+        <label for="notifyAfter" data-i18n="popupNotifyAfter"></label>
+        <input type="time" id="notifyAfter" required />
+
+        <div class="columns">
+          <div>
+            <label for="snoozeMin" data-i18n="popupSnooze"></label>
+            <input type="number" id="snoozeMin" inputmode="numeric" required />
+          </div>
+          <div>
+            <label for="fallbackDeadline" data-i18n="popupFallbackDeadline"></label>
+            <input type="time" id="fallbackDeadline" required />
+          </div>
+        </div>
+        <p class="hint" data-i18n="popupFallbackHint"></p>
+
+        <button type="button" id="save" data-i18n="popupSave"></button>
+        <button type="button" id="check" class="secondary" data-i18n="popupCheckNow"></button>
+        <button
+          type="button"
+          id="test"
+          class="secondary"
+          data-i18n="popupTestNotification"
+        ></button>
+      </section>
+
+      <section aria-labelledby="credentials-heading">
+        <h2 id="credentials-heading" data-i18n="popupCredentialsHeading"></h2>
+        <p class="hint">
+          <span data-i18n="popupCredentialsStatus"></span>
+          <strong id="credentialsState">–</strong>
+        </p>
+        <button type="button" id="forget" class="light" data-i18n="popupForget"></button>
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </main>
+
+    <footer><span id="version"></span></footer>
+
+    <script src="../shared.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

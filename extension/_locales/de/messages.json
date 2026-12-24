@@ -1,0 +1,261 @@
+{
+  "extName": {
+    "message": "better Hofmann MenueLounge"
+  },
+  "extDesc": {
+    "message": "Inoffiziell für menuelounge.com: Bestell-Erinnerung, Bestellen mit einem Klick, eigene Menü-Bewertungen, optionaler Auto-Login.",
+    "description": "Manifest description; the Chrome Web Store allows at most 132 characters."
+  },
+
+  "catalogButton": {
+    "message": "verfügbare Artikel"
+  },
+
+  "orderButton": {
+    "message": "Bestellen"
+  },
+  "orderButtonTitle": {
+    "message": "Dieses Produkt direkt für heute bestellen"
+  },
+  "orderChecking": {
+    "message": "Prüfe…"
+  },
+  "orderAdding": {
+    "message": "Lege an…"
+  },
+  "orderPlacing": {
+    "message": "Bestelle…"
+  },
+  "orderAlreadyOrdered": {
+    "message": "Für heute wurde bereits etwas bestellt – es wird keine weitere Bestellung ausgelöst."
+  },
+  "orderLoggedOut": {
+    "message": "Du bist nicht angemeldet."
+  },
+  "orderStatusUnknown": {
+    "message": "Der Bestellstatus konnte nicht geprüft werden. Bitte den Warenkorb manuell öffnen."
+  },
+  "orderAddFailed": {
+    "message": "Das Produkt konnte nicht in den Warenkorb gelegt werden – es wurde nichts bestellt."
+  },
+  "orderCartEmpty": {
+    "message": "Der Warenkorb ist leer – es gibt nichts zu bestellen."
+  },
+  "orderCartFailed": {
+    "message": "Der Warenkorb konnte nicht geladen werden."
+  },
+  "orderPlaced": {
+    "message": "✓ Bestellung aufgegeben – siehe unten. Falls versehentlich: Bestellung kann storniert werden."
+  },
+  "orderUnconfirmed": {
+    "message": "Bestellung konnte nicht bestätigt werden – bitte unten prüfen."
+  },
+
+  "ratingGood": {
+    "message": "Gut"
+  },
+  "ratingNeutral": {
+    "message": "Neutral"
+  },
+  "ratingBad": {
+    "message": "Nicht nochmal"
+  },
+  "ratingGroupLabel": {
+    "message": "Eigene Bewertung: $NAME$",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+
+  "consentTitle": {
+    "message": "better Hofmann MenueLounge (inoffizielle Erweiterung)"
+  },
+  "consentQuestion": {
+    "message": "Sollen deine Zugangsdaten gespeichert werden, um dich künftig automatisch anzumelden?"
+  },
+  "consentStorage": {
+    "message": "Sie bleiben verschlüsselt auf diesem Gerät, werden ausschließlich für die Anmeldung auf menuelounge.com verwendet und lassen sich jederzeit im Popup der Erweiterung löschen."
+  },
+  "consentDecline": {
+    "message": "Ohne Speicherung bleiben alle anderen Funktionen aktiv."
+  },
+  "consentSave": {
+    "message": "Speichern und automatisch anmelden"
+  },
+  "consentDontSave": {
+    "message": "Nicht speichern"
+  },
+  "loginAutoFailed": {
+    "message": "Automatische Anmeldung fehlgeschlagen. Die gespeicherten Zugangsdaten wurden gelöscht – bitte melde dich manuell an."
+  },
+
+  "notifyTitle": {
+    "message": "MenueLounge – noch nicht bestellt"
+  },
+  "notifyMessage": {
+    "message": "Für heute ist noch nichts bestellt (Bestellende $TIME$ Uhr). Zum Bestellen die Benachrichtigung anklicken.",
+    "placeholders": { "time": { "content": "$1" } }
+  },
+  "notifyUrgentTitle": {
+    "message": "⚠️ Bestellschluss um $TIME$ – jetzt entscheiden",
+    "placeholders": { "time": { "content": "$1" } }
+  },
+  "notifyUrgentMessage": {
+    "message": "Für heute ist noch nichts bestellt. Jetzt bestellen oder heute überspringen? (Benachrichtigung anklicken = $MINUTES$ Min später erinnern)",
+    "placeholders": { "minutes": { "content": "$1" } }
+  },
+  "notifyButtonSnooze": {
+    "message": "Snooze $MINUTES$ Min",
+    "placeholders": { "minutes": { "content": "$1" } }
+  },
+  "notifyButtonSkip": {
+    "message": "Heute überspringen"
+  },
+  "notifyButtonOrder": {
+    "message": "Jetzt bestellen"
+  },
+  "notifyLoginTitle": {
+    "message": "MenueLounge – bitte anmelden"
+  },
+  "notifyLoginMessage": {
+    "message": "Abgemeldet – ob für heute bestellt ist, lässt sich nicht prüfen (Bestellende $TIME$ Uhr). Zum Anmelden die Benachrichtigung anklicken.",
+    "placeholders": { "time": { "content": "$1" } }
+  },
+  "notifyLoginUrgentTitle": {
+    "message": "⚠️ Bestellschluss um $TIME$ – bitte anmelden",
+    "placeholders": { "time": { "content": "$1" } }
+  },
+  "notifyLoginUrgentMessage": {
+    "message": "Ohne Anmeldung lässt sich nicht prüfen, ob für heute bestellt ist. Jetzt anmelden oder heute überspringen? (Benachrichtigung anklicken = $MINUTES$ Min später erinnern)",
+    "placeholders": { "minutes": { "content": "$1" } }
+  },
+  "notifyButtonSignIn": {
+    "message": "Jetzt anmelden"
+  },
+  "notifyTestMessage": {
+    "message": "Test-Benachrichtigung – Benachrichtigungen funktionieren. (Inoffiziell)"
+  },
+
+  "popupUnofficial": {
+    "message": "Inoffiziell – nicht von Hofmann Menü-Manufaktur"
+  },
+  "popupReminderHeading": {
+    "message": "Bestell-Reminder"
+  },
+  "popupEnabled": {
+    "message": "Reminder aktiv"
+  },
+  "popupDays": {
+    "message": "Erinnern an"
+  },
+  "popupDaysNone": {
+    "message": "Bitte mindestens einen Wochentag auswählen – oder den Reminder ausschalten."
+  },
+  "weekdaysShort": {
+    "message": "So,Mo,Di,Mi,Do,Fr,Sa",
+    "description": "Comma-separated, Sunday first (the order of Date#getDay())."
+  },
+  "weekdaysLong": {
+    "message": "Sonntag,Montag,Dienstag,Mittwoch,Donnerstag,Freitag,Samstag",
+    "description": "Comma-separated, Sunday first (the order of Date#getDay())."
+  },
+  "popupNotifyAfter": {
+    "message": "Nicht erinnern vor"
+  },
+  "popupSnooze": {
+    "message": "Snooze (Min)"
+  },
+  "popupFallbackDeadline": {
+    "message": "Fallback-Bestellende"
+  },
+  "popupFallbackHint": {
+    "message": "Das Fallback gilt, wenn die Seite kein Bestellende nennt – etwa bei leerem Warenkorb."
+  },
+  "popupSave": {
+    "message": "Einstellungen speichern"
+  },
+  "popupCheckNow": {
+    "message": "Jetzt prüfen"
+  },
+  "popupTestNotification": {
+    "message": "Test-Benachrichtigung"
+  },
+  "popupCredentialsHeading": {
+    "message": "Zugangsdaten (Auto-Login)"
+  },
+  "popupCredentialsStatus": {
+    "message": "Status:"
+  },
+  "popupCredentialsSaved": {
+    "message": "gespeichert (verschlüsselt)"
+  },
+  "popupCredentialsDeclined": {
+    "message": "Speicherung abgelehnt"
+  },
+  "popupCredentialsNone": {
+    "message": "nicht gespeichert"
+  },
+  "popupForget": {
+    "message": "Zugangsdaten löschen / neu fragen"
+  },
+  "popupSaved": {
+    "message": "Gespeichert."
+  },
+  "popupChecking": {
+    "message": "Prüfe…"
+  },
+  "popupCheckFailed": {
+    "message": "Prüfung fehlgeschlagen – bitte erneut versuchen."
+  },
+  "popupNoAnswer": {
+    "message": "keine Antwort"
+  },
+  "popupTestBlocked": {
+    "message": "Benachrichtigung blockiert ($REASON$).",
+    "placeholders": { "reason": { "content": "$1" } }
+  },
+  "popupTestSent": {
+    "message": "Benachrichtigung gesendet – erscheint sie nicht, bitte Benachrichtigungen für den Browser im Betriebssystem erlauben."
+  },
+  "popupForgotten": {
+    "message": "Zugangsdaten gelöscht – beim nächsten Login wird neu gefragt."
+  },
+  "popupForgetFailed": {
+    "message": "Zugangsdaten konnten nicht gelöscht werden."
+  },
+
+  "checkResult_disabled": {
+    "message": "Der Reminder ist ausgeschaltet."
+  },
+  "checkResult_dayOff": {
+    "message": "Heute ist kein Erinnerungstag."
+  },
+  "checkResult_skipped": {
+    "message": "Für heute übersprungen."
+  },
+  "checkResult_snoozed": {
+    "message": "Erinnerung pausiert (Snooze)."
+  },
+  "checkResult_tooEarly": {
+    "message": "Noch zu früh – erinnert wird erst ab der eingestellten Uhrzeit."
+  },
+  "checkResult_loggedOut": {
+    "message": "Nicht angemeldet – der Bestellstatus kann nicht geprüft werden. Ein Hinweis zum Anmelden wurde angezeigt."
+  },
+  "checkResult_noSlot": {
+    "message": "Heute ist nichts bestellbar."
+  },
+  "checkResult_deadlinePassed": {
+    "message": "Das Bestellende für heute ist vorbei."
+  },
+  "checkResult_ordered": {
+    "message": "Für heute ist bereits bestellt."
+  },
+  "checkResult_unknown": {
+    "message": "Der Bestellstatus konnte nicht geprüft werden – ist die Seite erreichbar?"
+  },
+  "checkResult_reminded": {
+    "message": "Noch nicht bestellt – Erinnerung angezeigt."
+  },
+  "checkResult_remindedPersistent": {
+    "message": "Noch nicht bestellt – dringende Erinnerung angezeigt."
+  }
+}

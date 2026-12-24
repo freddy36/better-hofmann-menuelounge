@@ -1,0 +1,203 @@
+/* better Hofmann MenueLounge — popup */
+
+:root {
+  --green: #1a5e3a;
+  --green-action: #2e7d32;
+  --error: #b00020;
+  --text: #1a1a1a;
+  --muted: #5f5f5f;
+  --line: #e3e3e3;
+}
+
+body {
+  width: 310px;
+  margin: 0;
+  color: var(--text);
+  font:
+    13px/1.4 Arial,
+    sans-serif;
+}
+
+header {
+  padding: 10px 12px;
+  background: var(--green);
+  color: #fff;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 15px;
+}
+
+header p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+main {
+  padding: 12px;
+}
+
+section + section {
+  margin-top: 14px;
+}
+
+h2 {
+  margin: 0 0 6px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--line);
+  color: var(--green);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+label {
+  display: block;
+  margin: 8px 0 3px;
+  font-weight: 600;
+}
+
+label.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-weight: 400;
+}
+
+input[type='time'],
+input[type='number'] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5px;
+  font: inherit;
+}
+
+input:invalid {
+  outline: 2px solid var(--error);
+}
+
+/* Weekdays: one toggle per day, Monday first. */
+.days {
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.days legend {
+  margin-bottom: 3px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.days__list {
+  display: flex;
+  gap: 4px;
+}
+
+.day {
+  position: relative;
+  flex: 1;
+  margin: 0;
+  font-weight: 400;
+}
+
+.day input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.day span {
+  display: block;
+  padding: 5px 0;
+  border: 1px solid #c4c4c4;
+  border-radius: 4px;
+  background: #f3f3f3;
+  color: var(--muted);
+  text-align: center;
+}
+
+.day input:checked + span {
+  border-color: var(--green-action);
+  background: var(--green-action);
+  color: #fff;
+  font-weight: 600;
+}
+
+.day input:focus-visible + span {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.columns {
+  display: flex;
+  gap: 8px;
+}
+
+.columns > div {
+  flex: 1;
+}
+
+button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--green-action);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #555;
+}
+
+button.light {
+  background: #eee;
+  color: #222;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.hint {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.status {
+  min-height: 15px;
+  margin: 10px 0 0;
+  color: var(--green-action);
+  font-size: 11px;
+}
+
+.status.error {
+  color: var(--error);
+}
+
+footer {
+  padding: 0 12px 10px;
+  color: var(--muted);
+  font-size: 10px;
+  text-align: right;
+}

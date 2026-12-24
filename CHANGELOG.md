@@ -1,0 +1,95 @@
+# Changelog
+
+All notable changes to this project are documented here. Versions follow
+[Semantic Versioning](https://semver.org/).
+
+## 3.7.0 – 2026-12-23
+
+### Added
+
+- **The reminder's weekdays can be chosen.** The popup has one toggle per day; the default
+  is Monday to Friday. Up to 3.6.0 the reminder also fired on Saturdays and Sundays. On the
+  other days the extension does not contact the site at all.
+- **A notification when you are signed out.** Signed out, the extension cannot see whether
+  you have ordered, and it used to stay silent. It now asks you to sign in, with the same
+  _Snooze_ and _Heute überspringen_ buttons; a click opens the login page (and signs you in
+  automatically if a login is stored). Like the order reminder it stays on screen in the last
+  30 minutes before the deadline if an earlier one went unanswered, and it disappears as soon
+  as you have signed in. Signed out, the deadline is the _Fallback-Bestellende_.
+- If today's order has already been seen (by a check or by a one-click order), signing out
+  afterwards does not trigger the sign-in notification.
+- **Automatic releases.** A version tag now runs all checks, builds the store package,
+  attaches it to a GitHub release and, once access is set up, uploads it to the Chrome Web
+  Store and submits it for review. See `docs/PUBLISHING.md`, section 3.
+
+### Changed
+
+- When nothing can be ordered today, a reminder that is still showing is taken down.
+- `LICENSE` names the copyright holder; privacy policy and store texts link to the repository.
+
+### Internal
+
+- `npm version` keeps `extension/manifest.json` in step with `package.json`.
+- CI and the release share one workflow, test the built zip rather than the source folder,
+  run on Node 24 and use GitHub Actions pinned to exact commits.
+
+## 3.6.0 – 2026-12-23
+
+A quality release: the features are the same, several of them now work in situations where
+they did not, and the code is tested. Existing settings and ratings are kept; a stored
+login is converted automatically.
+
+### Fixed
+
+- **Order history shows all orders after switching the month.** The site swaps in a fresh
+  ten-per-page list on every month change; the "show everything" setting now follows it,
+  until you pick a page size yourself.
+- **Ratings in the order history no longer overlap the magnifier or get cut off.** They sat
+  on a fixed negative margin that only fitted very wide windows.
+- **The red "nicht nochmal" frame surrounds the whole tile on the start page.** Carousel
+  tiles have no height of their own, so the frame collapsed into a line.
+- **One-click order works for the first order of a month.** With an empty order history the
+  safety check waited for a table that never appears and then refused to order.
+- **An order placed today for another day no longer counts as today's order** (for the
+  reminder and for the one-click safety check). The pickup date is what matters now.
+- **The "ignored reminders" counter starts fresh every day.** It was never reset, so from
+  the second day on the first reminder near the deadline was already the insistent one.
+- **Ratings made in two tabs no longer overwrite each other**, and other open tabs update
+  immediately.
+- **Product tiles on the start page get a rating whatever the product is called.** Names
+  containing "mehr", "wunsch", "merk" or "detail" were skipped there.
+- **"Abmelden" signs you out.** With a stored login the extension signed you straight back in.
+- **A changed password is not retried forever.** A rejected automatic sign-in now deletes
+  the stale login and says so; the next manual sign-in offers to store the new one.
+- Popup: status messages stay visible long enough to read; the snooze value is kept
+  within 1–240 minutes.
+
+### Changed
+
+- **The stored login is encrypted** (AES-GCM with a non-extractable key) and only decrypted
+  in the service worker for the site's login page. Before, e-mail and password were stored
+  as plain text and loaded on every page. Existing plain-text entries are converted on update.
+- **The consent question is the extension's own dialog** instead of a browser prompt that
+  looked like it came from the site. Closing it with Esc asks again next time.
+- Messages that used to be `alert()` boxes are now unobtrusive toasts.
+- "Jetzt prüfen" in the popup says what the check found (already ordered, signed out, …).
+- Rating and order controls are real buttons: reachable by keyboard and labelled for
+  screen readers.
+- Store readiness: description within the 132-character limit, `minimum_chrome_version`,
+  32 px icon, 128 px icon with the recommended padding.
+
+### Removed
+
+- Unreachable code for a "Bestellen" button in the header (the button itself was no longer
+  created) and two obsolete storage keys.
+
+### Internal
+
+- Content script split into feature modules; styles moved to a style sheet; all texts
+  moved to `_locales`; one shared, DOM-free parser for the order history.
+- Added unit tests, end-to-end tests in Chrome against a mock of the site, ESLint,
+  Prettier, a consistency check, a reproducible zip build and CI workflows.
+
+## 3.5.4 and earlier
+
+Not recorded.

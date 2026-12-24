@@ -1,0 +1,119 @@
+name: Release
+
+# Pushing a version tag (v3.7.0, as `npm version` creates it) runs every check,
+# builds the store package, attaches it to a GitHub release and, once the
+# repository has been given access to the store, uploads it to the Chrome Web
+# Store and submits it for review.
+#
+# The store part is skipped until the repository variable CWS_EXTENSION_ID
+# exists. The one-time set-up is described in docs/PUBLISHING.md.
+#
+# The workflow can also be started by hand for a tag that exists, for example
+# to test the store access ("status") or to send a release to the store later.
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release, e.g. v3.7.0
+        required: true
+        type: string
+      store:
+        description: 'Chrome Web Store: submit for review, upload a draft only, only show the status, or skip'
+        type: choice
+        default: publish
+        options: [publish, upload, status, skip]
+
+permissions:
+  contents: read
+
+# One release at a time; a second one waits instead of interrupting an upload.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  package:
+    uses: ./.github/workflows/package.yml
+    with:
+      ref: ${{ inputs.tag || github.ref }}
+      tag: ${{ inputs.tag || github.ref_name }}
+
+  github-release:
+    name: GitHub release
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # create the release and attach the zip
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: dist
+
+      - name: Create the release, or replace the file of an existing one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.zip --clobber
+          elif [ -s dist/release-notes.md ]; then
+            gh release create "$TAG" dist/*.zip --verify-tag --title "$TAG" --notes-file dist/release-notes.md
+          else
+            gh release create "$TAG" dist/*.zip --verify-tag --title "$TAG" --generate-notes
+          fi
+
+  chrome-web-store:
+    name: Chrome Web Store
+    needs: [package, github-release]
+    # CWS_EXTENSION_ID has to be a repository variable (not an environment one) to be seen here.
+    if: vars.CWS_EXTENSION_ID != '' && inputs.store != 'skip'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # proves to Google Cloud which repository is asking (sign-in without a key)
+    steps:
+      # Only for scripts/publish-chrome-web-store.mjs, which needs nothing but Node:
+      # no dependency is installed in the job that holds the store credentials.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: dist
+
+      # Preferred: Workload Identity Federation, no stored key. Skipped when it is not
+      # set up; the script then signs in with the secret CWS_SERVICE_ACCOUNT_KEY.
+      - name: Sign in to Google Cloud
+        id: google
+        if: vars.GCP_WORKLOAD_IDENTITY_PROVIDER != ''
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          access_token_lifetime: 900s
+          create_credentials_file: false
+
+      - name: Send version ${{ needs.package.outputs.version }} to the store
+        env:
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          CWS_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          CWS_ACTION: ${{ inputs.store || vars.CWS_ACTION || 'publish' }}
+          CWS_PUBLISH_TYPE: ${{ vars.CWS_PUBLISH_TYPE }}
+        run: node scripts/publish-chrome-web-store.mjs dist/*.zip

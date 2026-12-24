@@ -1,0 +1,9 @@
+{
+  "extName": {
+    "message": "better Hofmann MenueLounge"
+  },
+  "extDesc": {
+    "message": "Unofficial helper for menuelounge.com: order reminder, one-click ordering, personal menu ratings, optional auto-login.",
+    "description": "Manifest description; the Chrome Web Store allows at most 132 characters."
+  }
+}

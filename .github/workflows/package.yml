@@ -1,0 +1,97 @@
+name: Check and package
+
+# The shared part of CI and Release: runs every check, builds the store package
+# and tests exactly that package in Chrome. The result is the artifact "package"
+# (the zip, plus the release notes taken from CHANGELOG.md).
+#
+# Nothing in here gets a secret or a write permission.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit, branch or tag to build. Empty means whatever started the calling workflow.
+        type: string
+        default: ''
+      tag:
+        description: If set, the manifest version must be this tag without its "v".
+        type: string
+        default: ''
+    outputs:
+      version:
+        description: The version in the manifest of the package.
+        value: ${{ jobs.package.outputs.version }}
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Check and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Read the version
+        id: version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version=$(node -p "JSON.parse(require('node:fs').readFileSync('extension/manifest.json', 'utf8')).version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ -n "$TAG" ] && [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag $TAG does not match the manifest version $version. Create release tags with 'npm version'."
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check the extension folder
+        run: npm run check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build the store package
+        run: npm run build
+
+      # Branded Chrome no longer loads unpacked extensions from the command line,
+      # so the end-to-end tests use Chrome for Testing.
+      - name: Install Chrome for Testing
+        id: chrome
+        run: |
+          path=$(npx --yes @puppeteer/browsers install chrome@stable --path "$RUNNER_TEMP/chrome" --format '{{path}}' | tail -n 1)
+          echo "path=$path" >> "$GITHUB_OUTPUT"
+
+      - name: End-to-end tests of the built package
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.path }}
+          BHML_EXTENSION_DIR: ${{ runner.temp }}/package
+        run: |
+          unzip -q dist/*.zip -d "$BHML_EXTENSION_DIR"
+          npm run test:e2e
+
+      - name: Release notes from the changelog
+        run: node scripts/release-notes.mjs > dist/release-notes.md || rm -f dist/release-notes.md
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: |
+            dist/*.zip
+            dist/release-notes.md
+          if-no-files-found: error

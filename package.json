@@ -1,0 +1,38 @@
+{
+  "name": "better-hofmann-menuelounge",
+  "version": "3.7.0",
+  "private": true,
+  "description": "Unofficial browser extension for menuelounge.com: order reminder, one-click ordering, personal menu ratings and optional auto-login.",
+  "license": "MIT",
+  "author": "Frederik Kriewitz",
+  "homepage": "https://github.com/freddy36/better-hofmann-menuelounge#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/freddy36/better-hofmann-menuelounge.git"
+  },
+  "bugs": "https://github.com/freddy36/better-hofmann-menuelounge/issues",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "check": "node scripts/check-extension.mjs",
+    "test": "node --test --test-reporter=spec \"test/unit/*.test.js\"",
+    "test:e2e": "node --test --test-reporter=spec --test-concurrency=1 \"test/e2e/*.test.js\"",
+    "build": "node scripts/build.mjs",
+    "verify": "npm run lint && npm run check && npm test && npm run build",
+    "version": "node scripts/sync-version.mjs",
+    "store:status": "node scripts/publish-chrome-web-store.mjs --action=status",
+    "store:publish": "node scripts/publish-chrome-web-store.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "jsdom": "^31.3.0",
+    "prettier": "^3.10.3",
+    "puppeteer-core": "^24.0.0"
+  }
+}

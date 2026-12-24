@@ -1,0 +1,51 @@
+/*
+ * better Hofmann MenueLounge — content script entry point.
+ *
+ * UNOFFICIAL extension. NOT developed by or affiliated with the operators of
+ * MenueLounge / Hofmann Menü-Manufaktur GmbH.
+ *
+ * Runs on every menuelounge.com page (top frame) after the feature modules:
+ *   ui.js → ratings.js → order.js → catalog-button.js → login.js → main.js
+ * The background order reminder lives in the service worker.
+ */
+
+(async () => {
+  'use strict';
+
+  const K = BHML.KEYS;
+  const LEGACY = BHML.LEGACY_KEYS;
+  const RESCAN_DELAY_MS = 400;
+
+  const stored = await BHML.get([
+    K.ratings,
+    K.nameToId,
+    K.credentials,
+    K.credsConsent,
+    LEGACY.pass,
+  ]);
+
+  BHML.ratings.init(stored[K.ratings], stored[K.nameToId]);
+  BHML.catalogButton.ensure();
+
+  /** (Re)applies every in-page enhancement; safe to call any number of times. */
+  const enhance = () => {
+    BHML.order.addProductButtons();
+    BHML.ratings.annotateCatalog();
+    BHML.ratings.annotateOrders();
+  };
+  enhance();
+
+  // Carousels and the order grid are rendered (and re-rendered) by the page's scripts.
+  let rescan = null;
+  new MutationObserver(() => {
+    clearTimeout(rescan);
+    rescan = setTimeout(enhance, RESCAN_DELAY_MS);
+  }).observe(document.body, { childList: true, subtree: true });
+
+  BHML.order.showPendingOutcome();
+
+  await BHML.login.run({
+    hasCredentials: Boolean(stored[K.credentials] || stored[LEGACY.pass]),
+    consent: stored[K.credsConsent] ?? 'ask',
+  });
+})().catch((error) => console.warn('[bHML]', error));

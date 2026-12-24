@@ -1,0 +1,114 @@
+/*
+ * better Hofmann MenueLounge — background service worker.
+ *
+ * UNOFFICIAL extension. NOT developed by or affiliated with the operators of
+ * MenueLounge / Hofmann Menü-Manufaktur GmbH.
+ *
+ * Wires browser events to the two background features:
+ *   - background/reminder.js: "already ordered?" check + OS notifications
+ *   - background/vault.js:    encrypted storage of the optional auto-login data
+ */
+
+'use strict';
+importScripts('shared.js', 'background/vault.js', 'background/reminder.js');
+
+const ALARM = 'bhml-check';
+const CHECK_EVERY_MIN = 10;
+const FIRST_CHECK_DELAY_MS = 4000;
+
+const report = (error) => console.warn('[bHML]', error);
+
+// ---- set-up -----------------------------------------------------------------------
+
+/** (Re)creates the periodic alarm; alarms can be dropped by the browser. */
+async function ensureAlarm() {
+  if (await chrome.alarms.get(ALARM)) return;
+  await chrome.alarms.create(ALARM, {
+    periodInMinutes: CHECK_EVERY_MIN,
+    when: Date.now() + FIRST_CHECK_DELAY_MS,
+  });
+}
+
+/** Fills in missing settings and brings data of earlier versions up to date. */
+async function onInstalledOrUpdated() {
+  const current = await BHML.get(Object.keys(BHML.DEFAULTS));
+  const missing = Object.fromEntries(
+    Object.entries(BHML.DEFAULTS).filter(([key]) => !Object.hasOwn(current, key)),
+  );
+  if (Object.keys(missing).length > 0) await BHML.set(missing);
+
+  await BHML.remove([BHML.LEGACY_KEYS.doneDate, BHML.LEGACY_KEYS.lastNotifPersistent]);
+  await BHML.vault.migrateLegacy();
+  await ensureAlarm();
+}
+
+// ---- messages from the popup and the content script --------------------------------------
+
+/** The URL of the sender if it is a page of the site itself (top frame of a tab), else null. */
+function sitePageUrl(sender) {
+  if (!sender.tab || sender.frameId !== 0 || !sender.url) return null;
+  const url = new URL(sender.url);
+  return url.origin === BHML.ORIGIN ? url : null;
+}
+
+/** Only the site's own login page may read or write credentials. */
+function isLoginPage(sender) {
+  const url = sitePageUrl(sender);
+  return url !== null && BHML.PAGE.isLogin(url.pathname);
+}
+
+/** One of the extension's own pages (the popup, also when it is open in a tab). */
+const isExtensionPage = (sender) => sender.url?.startsWith(chrome.runtime.getURL('')) === true;
+
+const MESSAGE_HANDLERS = {
+  [BHML.MSG.checkNow]: () => BHML.reminder.check(),
+  [BHML.MSG.testNotification]: () => BHML.reminder.sendTest(),
+  [BHML.MSG.signedIn]: async (_message, sender) => {
+    if (!sitePageUrl(sender)) throw new Error('not allowed');
+    await BHML.reminder.onSignedIn();
+  },
+  [BHML.MSG.loadCredentials]: (_message, sender) => {
+    if (!isLoginPage(sender)) throw new Error('not allowed');
+    return BHML.vault.load();
+  },
+  [BHML.MSG.saveCredentials]: async (message, sender) => {
+    if (!isLoginPage(sender)) throw new Error('not allowed');
+    await BHML.vault.save(message.user, message.pass);
+  },
+  [BHML.MSG.clearCredentials]: async (_message, sender) => {
+    if (!isLoginPage(sender) && !isExtensionPage(sender)) throw new Error('not allowed');
+    await BHML.vault.clear();
+  },
+};
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  const handler = MESSAGE_HANDLERS[message?.type];
+  if (!handler || sender.id !== chrome.runtime.id) return false;
+  Promise.resolve()
+    .then(() => handler(message, sender))
+    .then(
+      (result) => sendResponse({ ok: true, result: result ?? null }),
+      (error) => sendResponse({ ok: false, error: String(error?.message ?? error) }),
+    );
+  return true; // answer asynchronously
+});
+
+// ---- browser events (listeners must be registered synchronously) -----------------------------
+
+chrome.runtime.onInstalled.addListener(() => {
+  onInstalledOrUpdated().catch(report);
+});
+chrome.runtime.onStartup.addListener(() => {
+  ensureAlarm().catch(report);
+});
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === ALARM) BHML.reminder.check().catch(report);
+});
+chrome.notifications.onButtonClicked.addListener((id, buttonIndex) => {
+  BHML.reminder.onButtonClicked(id, buttonIndex).catch(report);
+});
+chrome.notifications.onClicked.addListener((id) => {
+  BHML.reminder.onClicked(id).catch(report);
+});
+
+ensureAlarm().catch(report);
