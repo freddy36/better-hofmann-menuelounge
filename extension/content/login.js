@@ -90,7 +90,7 @@ BHML.login = (() => {
 
     if (flags.has(FLAG.openCatalogAfterLogin) && !signedOut) {
       flags.clear(FLAG.openCatalogAfterLogin);
-      if (!BHML.PAGE.isCatalog(location.pathname)) BHML.ui.navigate(BHML.URLS.catalog);
+      if (!BHML.PAGE.isCatalog(location.pathname)) BHML.ui.navigate(BHML.ui.siteUrls().catalog);
       return;
     }
 
@@ -98,7 +98,7 @@ BHML.login = (() => {
       hasCredentials && !flags.has(FLAG.sentToLogin) && !flags.has(FLAG.signedOutByUser);
     if (signedOut && mayAutoLogin) {
       flags.set(FLAG.sentToLogin);
-      BHML.ui.navigate(BHML.URLS.login);
+      BHML.ui.navigate(BHML.ui.siteUrls().login);
     }
   };
 

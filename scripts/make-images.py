@@ -8,7 +8,7 @@ when the artwork changes. Requires Pillow (`pip install pillow`).
 
 Outputs
     extension/icons/icon{16,32,48,128}.png
-    docs/store/promo-small-440x280.png
+    docs/store/promo-small-440x280.png, promo-small-440x280-en.png
 
 The 128 px icon follows the Chrome Web Store guideline of a 96 px artwork with
 16 px of transparent padding; the smaller sizes fill the whole canvas because
@@ -57,7 +57,13 @@ def font(size: int, bold: bool = False) -> ImageFont.ImageFont:
     return ImageFont.load_default(size)
 
 
-def draw_promo_tile() -> Image.Image:
+SUBTITLES = {
+    "": ("Inoffizielle Erweiterung", "für menuelounge.com"),
+    "-en": ("Unofficial extension", "for menuelounge.com"),
+}
+
+
+def draw_promo_tile(subtitle: tuple[str, str]) -> Image.Image:
     """440x280 tile: mark plus name. No third-party logos or product photos."""
     scale = 2
     tile = Image.new("RGBA", (440 * scale, 280 * scale), GREEN)
@@ -74,8 +80,8 @@ def draw_promo_tile() -> Image.Image:
     x = 176 * scale
     draw.text((x, 78 * scale), "better Hofmann", font=font(27 * scale, bold=True), fill=WHITE)
     draw.text((x, 112 * scale), "MenueLounge", font=font(27 * scale, bold=True), fill=WHITE)
-    draw.text((x, 158 * scale), "Inoffizielle Erweiterung", font=font(14 * scale), fill=(230, 240, 234, 255))
-    draw.text((x, 178 * scale), "für menuelounge.com", font=font(14 * scale), fill=(230, 240, 234, 255))
+    draw.text((x, 158 * scale), subtitle[0], font=font(14 * scale), fill=(230, 240, 234, 255))
+    draw.text((x, 178 * scale), subtitle[1], font=font(14 * scale), fill=(230, 240, 234, 255))
     return tile.resize((440, 280), Image.LANCZOS).convert("RGB")
 
 
@@ -88,7 +94,8 @@ def main() -> None:
 
     store = ROOT / "docs" / "store"
     store.mkdir(parents=True, exist_ok=True)
-    draw_promo_tile().save(store / "promo-small-440x280.png")
+    for suffix, subtitle in SUBTITLES.items():
+        draw_promo_tile(subtitle).save(store / f"promo-small-440x280{suffix}.png")
     print("wrote icons to", icons, "and promo tile to", store)
 
 

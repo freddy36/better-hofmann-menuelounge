@@ -10,8 +10,8 @@ links for the current wording.
 ## 0. Before either
 
 - [ ] Load `extension/` unpacked once and click through it on menuelounge.com: ratings,
-      one "Bestellen" on a day you want to order anyway, the popup's weekday toggles,
-      "Jetzt prüfen" and "Test-Benachrichtigung", and one manual login with "Speichern".
+      one "Order now" on a day you want to order anyway, the popup's weekday toggles,
+      "Check now" and "Test notification", and one manual login with "Save and sign in automatically".
 - [ ] `npm run verify && npm run test:e2e`
 - [ ] `LICENSE` names Frederik Kriewitz as the copyright holder. If the extension was written
       at work or for an employer, check who the holder really is.
@@ -80,10 +80,12 @@ Things the store checks in the package, all handled in this repository and guard
       ([docs](https://developer.chrome.com/docs/webstore/images)):
   - store icon 128×128: `extension/icons/icon128.png`
   - at least one screenshot, 1280×800 or 640×400 (up to five):
-    `store/screenshot-1-katalog-1280x800.png` is a start. Take more yourself (order history
-    with ratings, the popup). Screenshots show the site's own content and your account:
-    hide your name and canteen, as done in the provided one.
-  - small promo tile 440×280: `store/promo-small-440x280.png`
+    `store/screenshot-1-katalog-1280x800.png` (German) and
+    `store/screenshot-1-catalog-en-1280x800.png` (English) are a start. Take more yourself
+    (order history with ratings, the popup). Screenshots show the site's own content and your
+    account: hide your name and canteen, as done in the provided ones.
+  - small promo tile 440×280: `store/promo-small-440x280.png` (German) or
+    `store/promo-small-440x280-en.png` (English)
 - [ ] **Privacy policy URL** (see section 1) and a support link (the GitHub issues page).
 
 ### 2.4 Privacy practices tab

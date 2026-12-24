@@ -127,6 +127,13 @@ for (const locale of readdirSync(join(EXTENSION, '_locales'))) {
   if (/<[a-z/]/i.test(localized.extDesc?.message ?? ''))
     fail(`${file}: extDesc must be plain text`);
 
+  for (const key of Object.keys(messages)) {
+    if (!Object.hasOwn(localized, key)) fail(`${file}: "${key}" is not translated`);
+  }
+  if (localized.uiLanguage?.message !== locale) {
+    fail(`${file}: "uiLanguage" must be "${locale}"`);
+  }
+
   for (const [key, entry] of Object.entries(localized)) {
     if (!Object.hasOwn(messages, key))
       fail(`${file}: "${key}" does not exist in the default locale`);

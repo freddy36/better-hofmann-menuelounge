@@ -20,6 +20,9 @@ with `PRIVACY.md` and the code.
 INOFFIZIELLE Erweiterung für menuelounge.com. Sie stammt nicht von den Betreibern von
 MenueLounge bzw. der Hofmann Menü-Manufaktur GmbH und steht in keiner Verbindung zu ihnen.
 
+Deutsch und Englisch: Die Erweiterung richtet sich nach der Sprache, die du auf der
+Website nutzt.
+
 Was sie kann:
 
 • Bestell-Erinnerung
@@ -59,8 +62,8 @@ Quelltext (MIT-Lizenz) und Fehlermeldungen: https://github.com/freddy36/better-h
 
 ```
 UNOFFICIAL extension for menuelounge.com. It is not made by, affiliated with or endorsed by
-the operators of MenueLounge / Hofmann Menü-Manufaktur GmbH. The interface is German, like
-the site.
+the operators of MenueLounge / Hofmann Menü-Manufaktur GmbH. Available in English and
+German, following the language you use on the site.
 
 What it does:
 
@@ -71,7 +74,7 @@ What it does:
   asks you to sign in instead.
 
 • One-click ordering
-  A "Bestellen" button next to every "Warenkorb" button puts the product into the cart and
+  An "Order now" button next to every "Add to cart" button puts the product into the cart and
   submits the order without a further prompt. Note: this places a paid order. It never
   orders a second time for the same day.
 
@@ -81,7 +84,7 @@ What it does:
   never leave your browser.
 
 • Small helpers
-  A "verfügbare Artikel" shortcut in the header; the order history shows all orders of the
+  An "Available items" shortcut in the header; the order history shows all orders of the
   month instead of ten.
 
 • Stay signed in (optional)
@@ -168,15 +171,15 @@ The extension only acts on https://menuelounge.com, a canteen ordering site that
 customer account issued through the user's employer. We cannot provide a test account.
 
 Without an account you can verify:
-- the popup (toolbar icon): reminder settings, "Test-Benachrichtigung" shows a notification,
-  "Jetzt prüfen" reports what the check found (without an account: "Nicht angemeldet …"
+- the popup (toolbar icon): reminder settings, "Test notification" shows a notification,
+  "Check now" reports what the check found (without an account: "Not signed in …"
   together with a notification asking to sign in, or that it is not a reminder day, too
   early or too late in the day to remind);
-- on https://menuelounge.com/de_DE/login: the "Angemeldet bleiben" box is ticked; submitting
+- on https://menuelounge.com/en_DE/login: the "remember me" box is ticked; submitting
   the form with any e-mail and password shows the extension's consent dialog BEFORE anything
-  is stored ("Nicht speichern" stores nothing).
+  is stored ("Don't save" stores nothing).
 
-With an account, product tiles additionally show the rating controls and the "Bestellen"
+With an account, product tiles additionally show the rating controls and the "Order now"
 button, and the order history shows ratings per order.
 
 The extension loads no remote code and sends no data anywhere except to menuelounge.com

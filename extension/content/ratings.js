@@ -189,7 +189,8 @@ BHML.ratings = (() => {
     'h3',
     'h4',
   ];
-  const NOT_A_PRODUCT_NAME = /warenkorb|bestellen|merk|wunsch|detail|mehr/i;
+  const NOT_A_PRODUCT_NAME =
+    /warenkorb|bestellen|merk|wunsch|detail|mehr|to cart|wishlist|order now|read more/i;
 
   const productName = (tile) => {
     for (const selector of NAME_SELECTORS) {
@@ -286,7 +287,7 @@ BHML.ratings = (() => {
     const byField = headers.findIndex((header) => header.dataset.field === 'product');
     return byField >= 0
       ? byField
-      : headers.findIndex((header) => header.textContent.trim().toUpperCase().includes('ARTIKEL'));
+      : headers.findIndex((header) => /ARTIKEL|ARTICLE|PRODUCT/i.test(header.textContent));
   };
 
   /** Shows (and allows changing) the rating next to each order's article name. */

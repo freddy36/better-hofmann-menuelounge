@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "3.7.0",
+  "version": "3.8.0",
   "description": "__MSG_extDesc__",
   "default_locale": "de",
   "minimum_chrome_version": "111",
@@ -41,7 +41,7 @@
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://menuelounge.com/de_DE/my-account/orders*"],
+      "matches": ["https://menuelounge.com/*/my-account/orders*"],
       "js": ["content/page-main.js"],
       "world": "MAIN",
       "run_at": "document_start"

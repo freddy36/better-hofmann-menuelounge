@@ -6,9 +6,15 @@
 
 import { readFileSync } from 'node:fs';
 
-const MESSAGES = JSON.parse(
-  readFileSync(new URL('../../extension/_locales/de/messages.json', import.meta.url), 'utf8'),
-);
+const table = (language) =>
+  JSON.parse(
+    readFileSync(
+      new URL(`../../extension/_locales/${language}/messages.json`, import.meta.url),
+      'utf8',
+    ),
+  );
+export const TABLES = Object.freeze({ de: table('de'), en: table('en') });
+const MESSAGES = TABLES.de;
 
 /** chrome.i18n.getMessage for the default (German) locale. */
 export const getMessage = (key, substitutions = []) => {
@@ -96,6 +102,8 @@ export const createChrome = ({ storage = {}, onSendMessage } = {}) => {
     sent: [],
     sendMessage: async (message) => {
       runtime.sent.push(message);
+      // The one message the mock answers by itself: the worker's language tables.
+      if (message.type === 'i18n:messages') return { ok: true, result: TABLES[message.language] };
       return onSendMessage ? onSendMessage(message) : undefined;
     },
     onMessage: event(),

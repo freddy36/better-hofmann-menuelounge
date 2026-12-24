@@ -89,9 +89,12 @@ export const startMockSite = async () => {
 
   const handle = async (request, response) => {
     const url = new URL(request.url, 'https://menuelounge.com');
-    const path = url.pathname;
     const method = request.method;
-    state.requests.push(`${method} ${path}`);
+    state.requests.push(`${method} ${url.pathname}`);
+    // The English paths serve the same pages; only the extension's own texts differ.
+    const path = url.pathname
+      .replace(/^\/en_DE(?=\/|$)/, '/de_DE')
+      .replace('/Business-Catering/', '/Betriebsverpflegung/');
 
     const send = (status, body, headers = {}) => {
       response.writeHead(status, {

@@ -475,3 +475,47 @@ describe('"verfügbare Artikel" shortcut', () => {
     assert.ok(button.matches('a.bhml-catalog-btn.bhml-catalog-btn--inline'));
   });
 });
+
+describe('on the English site', () => {
+  const EN = {
+    catalog: `${SITE}/en_DE/Business-Catering/c/10000`,
+    product: `${SITE}/en_DE/x/p/${dal.code}`,
+  };
+
+  test("speaks English, whatever the browser's language", async () => {
+    const view = await openPage({ html: catalogPage(), url: EN.catalog });
+    assert.equal(view.$('a.bhml-catalog-btn').textContent, 'Available items');
+    assert.equal(view.$('a.bhml-catalog-btn').href, EN.catalog);
+    assert.equal(view.$('.bhml-order-btn').textContent, 'Order now');
+    const widget = widgetFor(view, dal.code);
+    assert.equal(widget.getAttribute('aria-label'), 'Your rating: Linsen-Dal mit Reis');
+    assert.deepEqual(
+      [...widget.querySelectorAll('button')].map((button) => button.title),
+      ['Good', 'Neutral', 'Not again'],
+    );
+    assert.equal(view.data.siteLanguage, 'en');
+    assert.deepEqual(view.sent(), [{ type: 'i18n:messages', language: 'en' }]);
+    assert.deepEqual(view.errors, []);
+  });
+
+  test('needs no table for the language the browser already speaks', async () => {
+    const view = await openPage({ html: catalogPage(), url: URLS.catalog });
+    assert.equal(view.data.siteLanguage, 'de');
+    assert.deepEqual(view.sent(), []);
+  });
+
+  test('a one-click order stays on the English paths', async () => {
+    const { fetch, calls } = fakeFetch({
+      '/de_DE/my-account/orders': ordersPage({ orders: [] }),
+      '/en_DE/cart/add': { status: 500, body: errorPage() },
+    });
+    const view = await openPage({ html: productPage(dal), url: EN.product, fetch });
+    view.click(view.$('.bhml-order-btn'));
+    await sleep(50);
+    assert.deepEqual(
+      calls.filter((call) => call.method === 'POST').map((call) => call.url),
+      ['/en_DE/cart/add'],
+    );
+    assert.match(view.toasts().join(), /could not be added to the cart/);
+  });
+});

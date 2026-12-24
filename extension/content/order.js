@@ -48,7 +48,7 @@ BHML.order = (() => {
   /** Adds one piece of the product to the cart, like the site's own form would. */
   const addToCart = async (code, form) => {
     try {
-      const response = await fetch(BHML.PATHS.cartAdd, {
+      const response = await fetch(BHML.ui.sitePaths().cartAdd, {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
@@ -108,7 +108,7 @@ BHML.order = (() => {
         { once: true }, // the frame loads again after the order is sent; never press twice
       );
 
-      frame.src = BHML.PATHS.cart;
+      frame.src = BHML.ui.sitePaths().cart;
       document.body.append(frame);
     });
 
@@ -148,7 +148,7 @@ BHML.order = (() => {
   /** Opens the order history, where the outcome is shown as a toast. */
   const showOutcomeOnHistoryPage = (outcome) => {
     sessionStorage.setItem(OUTCOME_FLAG, outcome);
-    BHML.ui.navigate(BHML.PATHS.orders);
+    BHML.ui.navigate(BHML.ui.sitePaths().orders);
   };
 
   let orderInProgress = false;

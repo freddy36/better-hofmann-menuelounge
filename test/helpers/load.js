@@ -61,7 +61,12 @@ export const fakeFetch = (routes) => {
     if (typeof answer === 'function') answer = await answer(href, init);
     if (answer instanceof Error) throw answer;
     const { status = 200, body = '' } = typeof answer === 'string' ? { body: answer } : answer;
-    return { ok: status >= 200 && status < 300, status, text: async () => body };
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      text: async () => body,
+      json: async () => JSON.parse(body),
+    };
   };
   return { fetch, calls };
 };

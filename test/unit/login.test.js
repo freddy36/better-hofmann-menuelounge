@@ -307,7 +307,7 @@ describe('asking for consent on a manual login', () => {
     view.type(CREDENTIALS.user, CREDENTIALS.pass);
     await view.submit();
     assert.deepEqual(view.sent(), []);
-    assert.deepEqual(view.data, { credsConsent: 'declined' });
+    assert.deepEqual(view.data, { siteLanguage: 'de', credsConsent: 'declined' });
     assert.equal(view.siteSubmits(), 1);
   });
 
@@ -316,7 +316,7 @@ describe('asking for consent on a manual login', () => {
     view.type(CREDENTIALS.user, CREDENTIALS.pass);
     await view.submit();
     assert.deepEqual(view.sent(), []);
-    assert.deepEqual(view.data, {});
+    assert.deepEqual(view.data, { siteLanguage: 'de' });
     assert.equal(view.siteSubmits(), 1);
   });
 

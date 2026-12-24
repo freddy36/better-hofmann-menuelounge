@@ -5,5 +5,261 @@
   "extDesc": {
     "message": "Unofficial helper for menuelounge.com: order reminder, one-click ordering, personal menu ratings, optional auto-login.",
     "description": "Manifest description; the Chrome Web Store allows at most 132 characters."
+  },
+  "uiLanguage": {
+    "message": "en",
+    "description": "Language of this file; compared with the language of the site."
+  },
+
+  "catalogButton": {
+    "message": "Available items"
+  },
+
+  "orderButton": {
+    "message": "Order now"
+  },
+  "orderButtonTitle": {
+    "message": "Order this product for today, right away"
+  },
+  "orderChecking": {
+    "message": "Checking…"
+  },
+  "orderAdding": {
+    "message": "Adding…"
+  },
+  "orderPlacing": {
+    "message": "Ordering…"
+  },
+  "orderAlreadyOrdered": {
+    "message": "You have already ordered something for today, so no further order is placed."
+  },
+  "orderLoggedOut": {
+    "message": "You are not signed in."
+  },
+  "orderStatusUnknown": {
+    "message": "Your order status could not be checked. Please open the cart yourself."
+  },
+  "orderAddFailed": {
+    "message": "The product could not be added to the cart, so nothing was ordered."
+  },
+  "orderCartEmpty": {
+    "message": "The cart is empty: there is nothing to order."
+  },
+  "orderCartFailed": {
+    "message": "The cart could not be loaded."
+  },
+  "orderPlaced": {
+    "message": "✓ Order placed, see below. Ordered by mistake? You can cancel the order."
+  },
+  "orderUnconfirmed": {
+    "message": "The order could not be confirmed. Please check below."
+  },
+
+  "ratingGood": {
+    "message": "Good"
+  },
+  "ratingNeutral": {
+    "message": "Neutral"
+  },
+  "ratingBad": {
+    "message": "Not again"
+  },
+  "ratingGroupLabel": {
+    "message": "Your rating: $NAME$",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+
+  "consentTitle": {
+    "message": "better Hofmann MenueLounge (unofficial extension)"
+  },
+  "consentQuestion": {
+    "message": "Save your login data so that you are signed in automatically from now on?"
+  },
+  "consentStorage": {
+    "message": "It stays encrypted on this device, is used only to sign in to menuelounge.com and can be deleted in the extension's popup at any time."
+  },
+  "consentDecline": {
+    "message": "All other features work without saving it."
+  },
+  "consentSave": {
+    "message": "Save and sign in automatically"
+  },
+  "consentDontSave": {
+    "message": "Don't save"
+  },
+  "loginAutoFailed": {
+    "message": "Automatic sign-in failed. The saved login data has been deleted; please sign in yourself."
+  },
+
+  "notifyTitle": {
+    "message": "MenueLounge: nothing ordered yet"
+  },
+  "notifyMessage": {
+    "message": "Nothing is ordered for today yet (orders close at $TIME$). Click the notification to order.",
+    "placeholders": { "time": { "content": "$1" } }
+  },
+  "notifyUrgentTitle": {
+    "message": "⚠️ Orders close at $TIME$: decide now",
+    "placeholders": { "time": { "content": "$1" } }
+  },
+  "notifyUrgentMessage": {
+    "message": "Nothing is ordered for today yet. Order now or skip today? (Clicking the notification reminds you again in $MINUTES$ min)",
+    "placeholders": { "minutes": { "content": "$1" } }
+  },
+  "notifyButtonSnooze": {
+    "message": "Snooze $MINUTES$ min",
+    "placeholders": { "minutes": { "content": "$1" } }
+  },
+  "notifyButtonSkip": {
+    "message": "Skip today"
+  },
+  "notifyButtonOrder": {
+    "message": "Order now"
+  },
+  "notifyLoginTitle": {
+    "message": "MenueLounge: please sign in"
+  },
+  "notifyLoginMessage": {
+    "message": "You are signed out, so today's order cannot be checked (orders close at $TIME$). Click the notification to sign in.",
+    "placeholders": { "time": { "content": "$1" } }
+  },
+  "notifyLoginUrgentTitle": {
+    "message": "⚠️ Orders close at $TIME$: please sign in",
+    "placeholders": { "time": { "content": "$1" } }
+  },
+  "notifyLoginUrgentMessage": {
+    "message": "Without signing in, today's order cannot be checked. Sign in now or skip today? (Clicking the notification reminds you again in $MINUTES$ min)",
+    "placeholders": { "minutes": { "content": "$1" } }
+  },
+  "notifyButtonSignIn": {
+    "message": "Sign in now"
+  },
+  "notifyTestMessage": {
+    "message": "Test notification: notifications work. (Unofficial)"
+  },
+
+  "popupUnofficial": {
+    "message": "Unofficial: not made by Hofmann Menü-Manufaktur"
+  },
+  "popupReminderHeading": {
+    "message": "Order reminder"
+  },
+  "popupEnabled": {
+    "message": "Reminder on"
+  },
+  "popupDays": {
+    "message": "Remind me on"
+  },
+  "popupDaysNone": {
+    "message": "Please choose at least one weekday, or switch the reminder off."
+  },
+  "weekdaysShort": {
+    "message": "Su,Mo,Tu,We,Th,Fr,Sa",
+    "description": "Comma-separated, Sunday first (the order of Date#getDay())."
+  },
+  "weekdaysLong": {
+    "message": "Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday",
+    "description": "Comma-separated, Sunday first (the order of Date#getDay())."
+  },
+  "popupNotifyAfter": {
+    "message": "Don't remind before"
+  },
+  "popupSnooze": {
+    "message": "Snooze (min)"
+  },
+  "popupFallbackDeadline": {
+    "message": "Fallback deadline"
+  },
+  "popupFallbackHint": {
+    "message": "The fallback applies when the site names no order deadline, for example with an empty cart."
+  },
+  "popupSave": {
+    "message": "Save settings"
+  },
+  "popupCheckNow": {
+    "message": "Check now"
+  },
+  "popupTestNotification": {
+    "message": "Test notification"
+  },
+  "popupCredentialsHeading": {
+    "message": "Login data (auto-login)"
+  },
+  "popupCredentialsStatus": {
+    "message": "Status:"
+  },
+  "popupCredentialsSaved": {
+    "message": "saved (encrypted)"
+  },
+  "popupCredentialsDeclined": {
+    "message": "saving declined"
+  },
+  "popupCredentialsNone": {
+    "message": "not saved"
+  },
+  "popupForget": {
+    "message": "Delete login data / ask again"
+  },
+  "popupSaved": {
+    "message": "Saved."
+  },
+  "popupChecking": {
+    "message": "Checking…"
+  },
+  "popupCheckFailed": {
+    "message": "The check failed. Please try again."
+  },
+  "popupNoAnswer": {
+    "message": "no answer"
+  },
+  "popupTestBlocked": {
+    "message": "Notification blocked ($REASON$).",
+    "placeholders": { "reason": { "content": "$1" } }
+  },
+  "popupTestSent": {
+    "message": "Notification sent. If it does not appear, allow notifications for your browser in the operating system."
+  },
+  "popupForgotten": {
+    "message": "Login data deleted. You will be asked again at your next sign-in."
+  },
+  "popupForgetFailed": {
+    "message": "The login data could not be deleted."
+  },
+
+  "checkResult_disabled": {
+    "message": "The reminder is switched off."
+  },
+  "checkResult_dayOff": {
+    "message": "Today is not a reminder day."
+  },
+  "checkResult_skipped": {
+    "message": "Skipped for today."
+  },
+  "checkResult_snoozed": {
+    "message": "Reminder paused (snooze)."
+  },
+  "checkResult_tooEarly": {
+    "message": "Too early: reminders start at the time you set."
+  },
+  "checkResult_loggedOut": {
+    "message": "Not signed in, so your order status cannot be checked. A notification asking you to sign in was shown."
+  },
+  "checkResult_noSlot": {
+    "message": "Nothing can be ordered today."
+  },
+  "checkResult_deadlinePassed": {
+    "message": "Today's order deadline has passed."
+  },
+  "checkResult_ordered": {
+    "message": "You have already ordered for today."
+  },
+  "checkResult_unknown": {
+    "message": "Your order status could not be checked. Is the site reachable?"
+  },
+  "checkResult_reminded": {
+    "message": "Nothing ordered yet: reminder shown."
+  },
+  "checkResult_remindedPersistent": {
+    "message": "Nothing ordered yet: urgent reminder shown."
   }
 }

@@ -159,18 +159,24 @@
 
   // ---- start-up ---------------------------------------------------------------------
 
-  for (const node of document.querySelectorAll('[data-i18n]')) {
-    node.textContent = t(node.dataset.i18n);
-  }
-  renderDays();
-  const { min, max } = BHML.SNOOZE_MIN_RANGE;
-  Object.assign($('snoozeMin'), { min, max });
-  $('version').textContent = `v${chrome.runtime.getManifest().version}`;
+  const start = async () => {
+    await BHML.useLanguage(await BHML.getOne(K.siteLanguage, null));
+    document.documentElement.lang = t('uiLanguage');
+    for (const node of document.querySelectorAll('[data-i18n]')) {
+      node.textContent = t(node.dataset.i18n);
+    }
+    renderDays();
+    const { min, max } = BHML.SNOOZE_MIN_RANGE;
+    Object.assign($('snoozeMin'), { min, max });
+    $('version').textContent = `v${chrome.runtime.getManifest().version}`;
 
-  $('save').addEventListener('click', whileBusy($('save'), save));
-  $('check').addEventListener('click', whileBusy($('check'), checkNow));
-  $('test').addEventListener('click', whileBusy($('test'), testNotification));
-  $('forget').addEventListener('click', whileBusy($('forget'), forgetCredentials));
+    $('save').addEventListener('click', whileBusy($('save'), save));
+    $('check').addEventListener('click', whileBusy($('check'), checkNow));
+    $('test').addEventListener('click', whileBusy($('test'), testNotification));
+    $('forget').addEventListener('click', whileBusy($('forget'), forgetCredentials));
 
-  load();
+    await load();
+  };
+
+  start().catch((error) => console.warn('[bHML]', error));
 })();

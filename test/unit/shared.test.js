@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { createChrome } from '../helpers/chrome-mock.js';
+import { TABLES, createChrome } from '../helpers/chrome-mock.js';
 import { fakeFetch, loadScripts, plain } from '../helpers/load.js';
 import {
   PRODUCTS,
@@ -286,5 +286,46 @@ describe('site requests', () => {
   test('fetchOrderStatus is "unknown" when the page cannot be loaded', async () => {
     const { fetch } = fakeFetch({ '/de_DE/my-account/orders': { status: 503 } });
     assert.deepEqual(plain(await load({ fetch }).fetchOrderStatus(TODAY)), { status: 'unknown' });
+  });
+});
+
+describe('languages', () => {
+  const loadShared = (routes = {}) => {
+    const mock = createChrome();
+    const { fetch, calls } = fakeFetch(routes);
+    const { BHML: shared } = loadScripts({ chrome: mock.chrome, fetch }, ['shared.js']);
+    return { shared, calls };
+  };
+
+  test('a path tells the language of the site', () => {
+    const { shared } = loadShared();
+    assert.equal(shared.languageOfPath('/en_DE/cart'), 'en');
+    assert.equal(shared.languageOfPath('/de_DE/'), 'de');
+    assert.equal(shared.languageOfPath('/en'), 'en');
+    assert.equal(shared.languageOfPath('/entries'), null);
+    assert.equal(shared.languageOfPath('/'), null);
+  });
+
+  test('each language has its own paths; German is the default', () => {
+    const { shared } = loadShared();
+    assert.equal(shared.sitePaths('en').catalog, '/en_DE/Business-Catering/c/10000');
+    assert.equal(shared.siteUrls('en').login, 'https://menuelounge.com/en_DE/login');
+    assert.equal(shared.sitePaths(null).orders, '/de_DE/my-account/orders');
+    assert.equal(shared.sitePaths('toString').cart, '/de_DE/cart');
+    assert.ok(shared.PAGE.isCatalog('/en_DE/Business-Catering/c/10000'));
+    assert.ok(!shared.PAGE.isCatalog('/en_DE/Business-Catering/Main-menus/c/10200'));
+  });
+
+  test('another language is loaded, then fills its placeholders', async () => {
+    const { shared, calls } = loadShared({
+      '/_locales/en/messages.json': JSON.stringify(TABLES.en),
+    });
+    await shared.useLanguage('de');
+    assert.equal(calls.length, 0, 'the browser speaks German already');
+    await shared.useLanguage('en');
+    assert.equal(shared.t('notifyButtonSnooze', 45), 'Snooze 45 min');
+    assert.equal(shared.t('ratingGroupLabel', 'Dal $& $1'), 'Your rating: Dal $& $1');
+    await shared.useLanguage(null);
+    assert.equal(shared.t('notifyButtonSkip'), 'Heute überspringen');
   });
 });

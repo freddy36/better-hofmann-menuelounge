@@ -1,6 +1,6 @@
 # Datenschutzerklärung / Privacy Policy
 
-**better Hofmann MenueLounge** (Browser-Erweiterung) · Stand / last updated: 2026-12-23
+**better Hofmann MenueLounge** (Browser-Erweiterung) · Stand / last updated: 2026-12-24
 
 _[English version below](#privacy-policy-english)_
 
@@ -17,12 +17,12 @@ deren Datenschutzerklärung.
 
 ## Welche Daten verarbeitet die Erweiterung?
 
-| Daten                                                                                                                                            | Zweck                                                                                                           | Wo                                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Zugangsdaten** für menuelounge.com (E-Mail und Kennwort), _nur wenn du im Dialog „Speichern“ wählst_                                           | automatische Anmeldung auf menuelounge.com                                                                      | verschlüsselt (AES-GCM) im Speicher der Erweiterung auf deinem Gerät; der Schlüssel liegt nicht exportierbar im selben Browserprofil |
-| **Eigene Bewertungen** (Produktnummer, Produktname, gut/neutral/nicht nochmal) und eine Zuordnung Produktname → Produktnummer                    | Anzeige deiner Bewertungen                                                                                      | Speicher der Erweiterung auf deinem Gerät                                                                                            |
-| **Einstellungen und Zustand der Erinnerung** (Wochentage, Uhrzeiten, Snooze, „heute übersprungen“, Zähler, Tag der zuletzt gesehenen Bestellung) | Bestell-Erinnerung                                                                                              | Speicher der Erweiterung auf deinem Gerät                                                                                            |
-| **Inhalte von menuelounge.com**: deine Bestellhistorie des laufenden Monats, die Warenkorb-Seite, Bestelldetails                                 | feststellen, ob für heute bestellt ist und wann Bestellschluss ist; Produktnummern für die Bewertungen zuordnen | werden im Browser gelesen und ausgewertet, aber nicht gespeichert (außer der oben genannten Zuordnung)                               |
+| Daten                                                                                                                                                                                           | Zweck                                                                                                           | Wo                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Zugangsdaten** für menuelounge.com (E-Mail und Kennwort), _nur wenn du im Dialog „Speichern“ wählst_                                                                                          | automatische Anmeldung auf menuelounge.com                                                                      | verschlüsselt (AES-GCM) im Speicher der Erweiterung auf deinem Gerät; der Schlüssel liegt nicht exportierbar im selben Browserprofil |
+| **Eigene Bewertungen** (Produktnummer, Produktname, gut/neutral/nicht nochmal) und eine Zuordnung Produktname → Produktnummer                                                                   | Anzeige deiner Bewertungen                                                                                      | Speicher der Erweiterung auf deinem Gerät                                                                                            |
+| **Einstellungen und Zustand der Erinnerung** (Wochentage, Uhrzeiten, Snooze, „heute übersprungen“, Zähler, Tag der zuletzt gesehenen Bestellung) sowie die zuletzt genutzte Sprache der Website | Bestell-Erinnerung                                                                                              | Speicher der Erweiterung auf deinem Gerät                                                                                            |
+| **Inhalte von menuelounge.com**: deine Bestellhistorie des laufenden Monats, die Warenkorb-Seite, Bestelldetails                                                                                | feststellen, ob für heute bestellt ist und wann Bestellschluss ist; Produktnummern für die Bewertungen zuordnen | werden im Browser gelesen und ausgewertet, aber nicht gespeichert (außer der oben genannten Zuordnung)                               |
 
 Die Erweiterung erfasst keine Browser-Chronik und liest keine anderen Websites.
 
@@ -77,12 +77,12 @@ Hofmann Menü-Manufaktur GmbH. The website itself is covered by its own privacy 
 
 ### What data does the extension handle?
 
-| Data                                                                                                               | Purpose                                                                                                       | Where                                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **Login credentials** for menuelounge.com (e-mail and password), _only if you choose "Speichern" in the dialog_    | signing you in to menuelounge.com automatically                                                               | encrypted (AES-GCM) in the extension's storage on your device; the key is kept non-extractable in the same browser profile |
-| **Your ratings** (product number, product name, good/neutral/not again) and a product name → product number lookup | showing your ratings                                                                                          | the extension's storage on your device                                                                                     |
-| **Reminder settings and state** (weekdays, times, snooze, "skipped today", counter, day of the last order seen)    | order reminder                                                                                                | the extension's storage on your device                                                                                     |
-| **Content of menuelounge.com**: your order history of the current month, the cart page, order details              | finding out whether you have ordered for today and when ordering closes; matching product numbers for ratings | read and evaluated in the browser, not stored (except the lookup above)                                                    |
+| Data                                                                                                                                                   | Purpose                                                                                                       | Where                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **Login credentials** for menuelounge.com (e-mail and password), _only if you choose "Save and sign in automatically" in the dialog_                   | signing you in to menuelounge.com automatically                                                               | encrypted (AES-GCM) in the extension's storage on your device; the key is kept non-extractable in the same browser profile |
+| **Your ratings** (product number, product name, good/neutral/not again) and a product name → product number lookup                                     | showing your ratings                                                                                          | the extension's storage on your device                                                                                     |
+| **Reminder settings and state** (weekdays, times, snooze, "skipped today", counter, day of the last order seen) and the language last used on the site | order reminder                                                                                                | the extension's storage on your device                                                                                     |
+| **Content of menuelounge.com**: your order history of the current month, the cart page, order details                                                  | finding out whether you have ordered for today and when ordering closes; matching product numbers for ratings | read and evaluated in the browser, not stored (except the lookup above)                                                    |
 
 The extension does not collect your browsing history and does not read any other website.
 
@@ -91,7 +91,7 @@ The extension does not collect your browsing history and does not read any other
 Only to `https://menuelounge.com`, the site you are using anyway:
 
 - requests for your order history and cart (as when you open those pages),
-- when you click "Bestellen": adding the product to the cart and submitting the cart,
+- when you click "Order now": adding the product to the cart and submitting the cart,
 - with automatic sign-in enabled: submitting the site's login form.
 
 Nothing is sent to the developer or to third parties. Data is not sold, not shared and not
@@ -103,8 +103,8 @@ including the Limited Use requirements.
 
 ### Retention and deletion
 
-- **Credentials:** at any time in the extension's popup ("Zugangsdaten löschen / neu
-  fragen"). They are also deleted automatically when the site rejects an automatic sign-in.
+- **Credentials:** at any time in the extension's popup ("Delete login data / ask
+  again"). They are also deleted automatically when the site rejects an automatic sign-in.
 - **Ratings:** by clicking the selected rating again.
 - **Everything:** by removing the extension; the browser then deletes all of its storage.
 
