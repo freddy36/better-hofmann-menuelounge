@@ -228,10 +228,24 @@ describe('parseCartDeadline', () => {
   });
 
   test('takes the latest of several slots for today', () => {
-    const html =
-      cartPage({ items: [dal], deadline: '10:00', day: TODAY }) +
-      cartPage({ items: [dal], deadline: '14:15', day: TODAY });
+    const slots = [
+      { day: TODAY, code: '1', time: '11:30', deadline: '10:00' },
+      { day: TODAY, code: '2', time: '15:00', deadline: '14:15' },
+      { day: TOMORROW, code: '1', time: '18:00', deadline: '17:30' },
+    ];
+    const html = cartPage({ items: [dal], slots });
     assert.equal(deadline(html).time, new Date(2026, 11, 23, 14, 15).getTime());
+  });
+
+  test("does not take one slot's deadline for another's", () => {
+    const html = cartPage({
+      items: [dal],
+      slots: [
+        { day: TODAY, code: '1', deadline: '' },
+        { day: TOMORROW, code: '1', deadline: '12:30' },
+      ],
+    });
+    assert.deepEqual(deadline(html), { status: 'noslot' });
   });
 
   test('slots for other days only mean "nothing orderable today"', () => {
@@ -304,6 +318,16 @@ describe('languages', () => {
     assert.equal(shared.languageOfPath('/en'), 'en');
     assert.equal(shared.languageOfPath('/entries'), null);
     assert.equal(shared.languageOfPath('/'), null);
+  });
+
+  test("so does one of the site's language codes", () => {
+    const { shared } = loadShared();
+    assert.deepEqual(['de_DE', 'en_DE', 'en', 'de-DE'].map(shared.languageOf), [
+      ...['de', 'en', 'en', 'de'],
+    ]);
+    assert.deepEqual(['fr_FR', 'deutsch', '', null, undefined].map(shared.languageOf), [
+      ...[null, null, null, null, null],
+    ]);
   });
 
   test('each language has its own paths; German is the default', () => {

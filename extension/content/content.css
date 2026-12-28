@@ -281,6 +281,72 @@ dialog.bhml-dialog::backdrop {
   font: inherit;
 }
 
+/* The cart: a line per product with the quantity, the name and "order only this". */
+dialog.bhml-dialog:has(.bhml-items) {
+  width: 540px;
+}
+
+.bhml-dialog .bhml-items {
+  max-height: 45vh;
+  margin: 0 0 12px;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid #d5ddd6;
+  border-radius: 6px;
+  list-style: none;
+}
+
+.bhml-dialog .bhml-items__item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.bhml-dialog .bhml-items__item + .bhml-items__item {
+  border-top: 1px solid #e3e8e4;
+}
+
+.bhml-dialog .bhml-items__quantity {
+  flex: none;
+  min-width: 2em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.bhml-dialog .bhml-items__name {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.bhml-dialog .bhml-items__new {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #dff0e0;
+  color: #1a5e3a;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.bhml-dialog .bhml-items .bhml-items__only {
+  flex: none;
+  padding: 7px 10px;
+  border-color: #2e7d32;
+  background: #fff;
+  color: #1a5e3a;
+  font-size: 12px;
+}
+
+.bhml-dialog .bhml-items .bhml-items__only:hover {
+  background: #eaf5ea;
+}
+
 .bhml-dialog .bhml-dialog__actions {
   display: flex;
   gap: 8px;

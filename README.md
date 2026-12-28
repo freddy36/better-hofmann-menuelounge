@@ -21,8 +21,10 @@ Before your first visit they use the browser's language.
   signed out, the notification asks you to sign in instead, because your orders cannot be
   read then.
 - **One-click ordering.** _Order now_, next to every "Add to cart" button, puts the product
-  into the cart, submits the cart and opens the order history as confirmation. No further prompt,
-  but never a second order for the same day.
+  into the cart, selects today's pickup time, submits the cart and opens the order history as
+  confirmation. If there is something in the cart already, it first lists all of it and lets you
+  choose: order everything, or only one product and have the others removed from the cart. It
+  never orders twice for the same day or for any other day than today.
 - **Personal ratings.** 👍 good / – neutral / 👎 not again on every product tile and
   every line of the order history. Menus you marked 👎 get a red frame in the listings.
   Ratings are your private notes; they never leave your browser.
@@ -42,6 +44,9 @@ Before your first visit they use the browser's language.
 2. Open `chrome://extensions` and switch on **Developer mode**.
 3. Click **Load unpacked** and choose the [`extension/`](extension) folder.
 4. Open menuelounge.com and sign in. Open the extension's popup to set your reminder time.
+
+To update such a copy, replace the files in that folder and press the extension's reload
+button on `chrome://extensions`.
 
 Works in Chrome 111+ and other Chromium browsers (Edge, Brave, …). Allow notifications for
 the browser in your operating system, otherwise reminders cannot appear.
@@ -66,8 +71,8 @@ Details, including what is stored and how to delete it, are in [PRIVACY.md](PRIV
 Things worth knowing:
 
 - **Languages.** `chrome.i18n` only answers in the browser's language, so when the site's
-  differs, the matching `_locales` table is loaded (page scripts get it from the service
-  worker). Links, one-click orders and notification clicks stay in the site's language; the
+  differs, the matching `_locales` table is loaded. The site's language is taken from the
+  page's address (`/de_DE/`, `/en_DE/`), else from the selection in its footer. Links, one-click orders and notification clicks stay in the site's language; the
   background checks always read the German pages, whose wording the parsing relies on.
 - **"Ordered today?"** is answered from the order list the site embeds in its order-history
   page (pickup date of each order). The same function backs the reminder and the safety
@@ -80,9 +85,15 @@ Things worth knowing:
 - **Signed out**, neither page can be read. The reminder then asks for a sign-in until the
   _Fallback-Bestellende_, unless it has already seen today's order. A content script tells
   the service worker when you have signed in, so the notification does not linger.
-- **One-click order** submits the cart by pressing the site's own order button in a hidden
-  same-origin frame, so the site's own checks stay in force. It orders everything that is
-  in the cart at that moment.
+- **One-click order** works the site's own controls in a hidden same-origin frame: it
+  selects today's pickup time and presses the order button once the site has unlocked it, so
+  the site's own checks stay in force. The site always orders the whole cart, so the content
+  is compared with what the user has agreed to right before that. To order only one product,
+  the others are removed with the request the site's own remove buttons send, one at a time;
+  the cart is read again after each, and if anything else has changed, nothing is ordered.
+- **Updates of an unpacked copy.** If its files are replaced and Chrome is only restarted,
+  Chrome goes on running the old service worker from its cache. `background.js` notices that
+  its version differs from the manifest's and reloads the extension.
 - **Permissions:** `alarms` (periodic check), `notifications` (reminders), `storage`
   (settings, ratings, encrypted login) and access to `https://menuelounge.com/*` only.
 
@@ -126,21 +137,23 @@ docs/             publishing guide and store listing material
 ### What is and isn't verified
 
 The tests run against a stand-in for the site (`test/helpers/site.js`). Its product tiles,
-order history, order-details popup, header and login form are modelled on the live site's
-markup (December 2026), and the new content scripts were also tried on the live pages.
+order history, order-details popup, header, login form and cart are modelled on the live
+site's markup (December 2026), and the content scripts were also tried on the live pages.
+
+The cart is where the site's own scripts matter: they keep the order button locked until a
+pickup time is selected, and selecting one reloads the page. `test/e2e/cart-scripts.js`
+imitates what they were seen doing on the live site on 2026-12-28.
 
 Also checked on the live site: requests without a session to the cart and to the order
 history are both answered with the login form, which is what makes the reminder ask for a
 sign-in.
 
-On the English site, the header, catalog and order history were looked at; ordering there
-has only been tested against the mock.
-
-Not exercised against the live site, because that would place real orders or needs a
-password: placing an order (and with it the cart page, its "Bestellende" line and order
-button) and the login flow. For those the mock encodes what the extension expects. If the
-site changes its markup, expect to adjust `shared.js` (parsing) and the selectors at the
-top of the `content/` modules.
+Not exercised by these tests against the live site, because that would place real orders or
+needs a password: removing products from the cart, selecting a pickup time, pressing the
+order button, and the login flow.
+For what the site answers there, the mock encodes what the extension expects. If the site
+changes its markup, expect to adjust `shared.js` (parsing) and the selectors at the top of
+the `content/` modules.
 
 The upload to the Chrome Web Store is tested against a stand-in for Google's API that
 follows its reference documentation; the real API is only ever called by the release
@@ -148,8 +161,8 @@ workflow.
 
 ### Releasing
 
-1. `npm version minor --no-git-tag-version` (or `patch`, `major`, `3.9.0`): raises the
-   version in `package.json` and `extension/manifest.json`.
+1. `npm version minor --no-git-tag-version` (or `patch`, `major`, `4.0.0`): raises the
+   version in `package.json` and in the extension.
 2. Describe the release in `CHANGELOG.md`, commit, and open a pull request.
 3. Merge it. Every commit on `main` runs all checks and attaches the zip to a GitHub
    release: a new version becomes `vX.Y.Z` and is sent to the Chrome Web Store for review,

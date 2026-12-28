@@ -4,11 +4,8 @@
  *
  * The markup of the tiles, the order history, the "Bestelldetails" popup, the
  * header and the login form is modelled on the structure of the live site as
- * captured on 2026-12-23. All products, orders and accounts are invented.
- *
- * NOT captured from the live site (the extension's own expectations, see
- * README "What is and isn't verified"): the cart page with its "Bestellende"
- * line and order button.
+ * captured on 2026-12-23, the cart page on 2026-12-28. All products, orders
+ * and accounts are invented.
  */
 
 export const PRODUCTS = [
@@ -45,6 +42,9 @@ const escapeHtml = (text) =>
   );
 
 const pad2 = (n) => String(n).padStart(2, '0');
+
+/** "2026-12-23" */
+export const isoDate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
 /** "23.12.2026" */
 export const germanDate = (d) =>
@@ -272,22 +272,96 @@ export const loginPage = ({ error = false, loggedIn = false } = {}) =>
       </form>`,
   });
 
-// ---- cart (not captured from the live site; see the note at the top) ----------------------------------------
+// ---- cart ------------------------------------------------------------------------------------------------
+
+const WEEKDAYS = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
+/** "Mo., 28.12." */
+const slotLabel = (d) => `${WEEKDAYS[d.getDay()]}, ${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}.`;
+
+const cartItem = ({ product, quantity }, index) => `
+    <li class="item__list--item">
+      <div class="item__info"><a href="${productPath(product)}"><span class="item__name">${escapeHtml(product.name)}</span></a><div class="item__code">${Number(product.code)}</div></div>
+      <form id="updateCartForm${index}" class="js-qty-form${index}" action="/de_DE/cart/update" method="post">
+        <input type="hidden" name="entryNumber" value="${index}">
+        <input type="hidden" name="productCode" value="${product.code}">
+        <input type="hidden" name="initialQuantity" value="${quantity}">
+        <input type="text" name="quantity" class="form-control js-update-entry-quantity-input" value="${quantity}">
+        <div><input type="hidden" name="CSRFToken" value="${CSRF}"></div>
+      </form>
+      <form id="updateCartHCForm${index}" class="js-hc-form${index}" action="/de_DE/cart/updateHC" method="post">
+        <input type="hidden" name="entryNumber" value="${index}">
+      </form>
+      <button type="button" id="actionEntry_${index}" class="btn btn-default js-cartItemDetailBtn js-execute-entry-action-button" data-entry-action="REMOVE" data-entry-action-url="/de_DE/cart/entry/execute/REMOVE" data-entry-product-code="${product.code}" data-entry-initial-quantity="${quantity}" data-action-entry-numbers="${index}"></button>
+    </li>`;
+
+/** There are two of these on the page, with the same ID, and both are locked in the HTML. */
+const orderNowButton = `
+      <div class="cart__actions"><button id="preventDoubleClick" class="btn btn-primary btn-block btn-hmm-cart-color btn--continue-checkout js-continue-ordernow-button" data-ordernow-url="/de_DE/cart/orderNow" disabled="disabled">
+        Jetzt Bestellen</button></div>`;
 
 /**
- * @param {{items: object[], deadline?: string, day?: Date}} cart deadline as "HH:MM"
+ * The cart. Its pickup times ("Schichten") are columns of one table, each with
+ * a radio button. The hidden fields hold the one the cart remembers, which
+ * after a previous order is a time that is over and not on offer any more.
+ *
+ * @param {object} cart
+ * @param {object[]} cart.items products; one that occurs twice has the quantity 2
+ * @param {{day: Date, code?: string, time?: string, deadline: string}[]} [cart.slots]
+ *   the pickup times on offer; by default one, made of `day` and `deadline`
+ * @param {{day: Date, code: string, marked?: boolean}} [cart.remembered]
+ *   `marked: false` leaves its radio button unselected, although it is on offer
+ * @param {string} [cart.alert] a message of the site, e.g. why an order was refused
  */
-export const cartPage = ({ items, deadline = '12:30', day = new Date() }) =>
-  page({
+export const cartPage = ({
+  items,
+  day = new Date(),
+  deadline = '12:30',
+  slots = [{ day, deadline }],
+  remembered = { day: new Date(day.getTime() - 7 * 24 * 3600 * 1000), code: '' },
+  alert = '',
+  scripts = '',
+}) => {
+  const products = [...new Set(items)];
+  const isRemembered = (slot) =>
+    remembered.marked !== false &&
+    isoDate(slot.day) === isoDate(remembered.day) &&
+    (slot.code ?? '1') === remembered.code;
+  const table = `<table class="shift-cycle-table" style="visibility:hidden">
+          <tr class="shift-cycle-value">${slots.map((slot) => `<th class="shift-cycle-value-entry" data-label="${slotLabel(slot.day)}"> ${slotLabel(slot.day)}</th>`).join('')}</tr>
+          <tr class="shift-cycle-keyname shift-cycle-key-entry">${slots.map((slot) => `<td class="shift-cycle-key-entry"> ${slot.time ?? '13:00'} Uhr</td>`).join('')}</tr>
+          <tr class="shift-cycle-time shift-cycle-time-entry">${slots
+            .map(
+              (slot) => `
+            <td class="shift-cycle-time-entry" style="text-decoration: none">
+              <input type="radio" name="shiftCycleCode" id="CartShiftCycle_${slot.code ?? '1'}_${isoDate(slot.day)}" value="${slot.code ?? '1'}" class="hmm-cart-radio-btn js-update-cart-cycle-radio" data-date="${isoDate(slot.day)}"${isRemembered(slot) ? ' checked="checked"' : ''}>
+              <label class="hmm-cart-radio-label" for="CartShiftCycle_${slot.code ?? '1'}_${pad2(slot.day.getDate())}.${pad2(slot.day.getMonth() + 1)}"><span class="glyphicon glyphicon-ok-circle"></span></label>
+              <p style="margin-bottom: 0"><b>Bestellende</b></p>
+              <p>${slot.deadline} &nbsp;<span>Uhr</span></p>
+            </td>`,
+            )
+            .join('')}</tr>
+        </table>`;
+  return page({
     title: 'Warenkorb',
-    body: `<h1>Warenkorb</h1>
-      <div class="cart-slot">Ausgabe am ${pad2(day.getDate())}.${pad2(day.getMonth() + 1)}. &ndash; <strong>Bestellende</strong>: ${deadline} Uhr</div>
-      <ul>${items.map((item) => `<li>${escapeHtml(item.name)}</li>`).join('')}</ul>
-      <form id="placeOrderForm" action="/de_DE/cart/placeOrder" method="post">
-        <input type="hidden" name="CSRFToken" value="${CSRF}">
-        <button type="submit" id="preventDoubleClick" class="btn btn-primary">Kostenpflichtig bestellen</button>
-      </form>`,
+    scripts,
+    body: `${alert ? `<div class="global-alerts"><div class="alert alert-danger alert-dismissable getAccAlert"><button class="close" type="button"></button>${escapeHtml(alert)}</div></div>` : ''}
+      <h1>Warenkorb</h1>${orderNowButton}
+      <ul class="item__list">${products.map((product, index) => cartItem({ product, quantity: items.filter((item) => item === product).length }, index)).join('')}</ul>
+      <div id="shiftCycles" class="panel-collapse collapse in" data-no-shifts-label="Für heute keine Bestellung mehr möglich">
+        <div class="shift-cycles-wrap"><form id="updateCartCycleForm" class="js-order-cycle-form" action="/de_DE/cart/updateCartCycle" method="get">
+          <input id="shiftDateLabel" name="shiftDateLabel" type="hidden" value="${slotLabel(remembered.day)}">
+          <input id="shiftDateShortLabel" name="shiftDateShortLabel" type="hidden" value="${slotLabel(remembered.day)} 13:00 Uhr">
+          <input id="shiftDateIso" name="shiftDateIso" type="hidden" value="${isoDate(remembered.day)}">
+          <input id="shiftCycleCode" name="shiftCycleCode" type="hidden" value="${remembered.code}">
+          ${slots.length > 0 ? table : ''}
+        </form></div>
+      </div>${orderNowButton}`,
   });
+};
+
+/** Where the site goes after an order. */
+export const confirmationPage = () =>
+  page({ title: 'Bestellbestätigung', body: '<h1>Vielen Dank für Ihre Bestellung!</h1>' });
 
 /** What the site answers for the cart while it is empty (HTTP 500). */
 export const errorPage = () => `<!DOCTYPE html><html><head><title>Server Error</title></head>

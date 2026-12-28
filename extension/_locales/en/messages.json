@@ -27,6 +27,9 @@
   "orderAdding": {
     "message": "Adding…"
   },
+  "orderRemoving": {
+    "message": "Removing…"
+  },
   "orderPlacing": {
     "message": "Ordering…"
   },
@@ -42,17 +45,61 @@
   "orderAddFailed": {
     "message": "The product could not be added to the cart, so nothing was ordered."
   },
+  "orderRemoveFailed": {
+    "message": "The other products could not be removed from the cart, so nothing was ordered. Please check the cart."
+  },
   "orderCartEmpty": {
     "message": "The cart is empty: there is nothing to order."
   },
   "orderCartFailed": {
     "message": "The cart could not be loaded."
   },
+  "orderCartChanged": {
+    "message": "The cart holds something other than expected, so nothing was ordered. Please check the cart."
+  },
+  "orderNoSlot": {
+    "message": "The site offers no pickup time for today (any more), so nothing was ordered."
+  },
+  "orderChooseSlot": {
+    "message": "There are several pickup times for today, so nothing was ordered. Please choose one in the cart and order there."
+  },
+  "orderLocked": {
+    "message": "The site does not unlock the order, so nothing was ordered. Please open the cart and order there."
+  },
+  "orderChoiceTitle": {
+    "message": "Order your cart?"
+  },
+  "orderChoiceSingle": {
+    "message": "This is in your cart already and will be ordered for today:"
+  },
+  "orderChoiceSeveral": {
+    "message": "There is something in your cart already. Order all of it for today, or only one? “Order only this” removes the rest from the cart."
+  },
+  "orderChoiceNew": {
+    "message": "new"
+  },
+  "orderChoiceOnly": {
+    "message": "Order only this"
+  },
+  "orderChoiceAll": {
+    "message": "Order everything"
+  },
+  "orderChoiceCancel": {
+    "message": "Cancel"
+  },
   "orderPlaced": {
     "message": "✓ Order placed, see below. Ordered by mistake? You can cancel the order."
   },
   "orderUnconfirmed": {
     "message": "The order could not be confirmed. Please check below."
+  },
+  "orderUnconfirmedReason": {
+    "message": "The order could not be confirmed. Please check below. The site says: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
   },
 
   "ratingGood": {

@@ -129,11 +129,11 @@ Texts to paste are in [`store/listing.md`](store/listing.md).
 ### 3.1 What a release does
 
 ```sh
-npm version minor --no-git-tag-version   # or: patch, major, 3.9.0
-# Describe the release in CHANGELOG.md under "## 3.9.0 – <date>", commit, open a pull request.
+npm version minor --no-git-tag-version   # or: patch, major, 3.10.0
+# Describe the release in CHANGELOG.md under "## 3.10.0 – <date>", commit, open a pull request.
 ```
 
-`npm version` raises the version in `package.json` and `extension/manifest.json`. Every
+`npm version` raises the version in `package.json` and in the extension. Every
 commit on `main`, so every merge, starts
 [`release.yml`](../.github/workflows/release.yml):
 

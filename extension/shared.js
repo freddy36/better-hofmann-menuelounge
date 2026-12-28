@@ -24,9 +24,11 @@ globalThis.BHML = (() => {
     en: Object.freeze({ prefix: '/en_DE', catalog: 'Business-Catering' }),
   });
 
+  /** 'de' or 'en' for one of the site's language codes ("de_DE", "en_DE"), else null. */
+  const languageOf = (code) => /^(de|en)(?:[_-][A-Za-z]{2})?$/.exec(code ?? '')?.[1] ?? null;
+
   /** The language a site path belongs to ('de' or 'en'), or null. */
-  const languageOfPath = (pathname) =>
-    /^\/(de|en)(?:_[A-Z]{2})?(?:\/|$)/.exec(pathname)?.[1] ?? null;
+  const languageOfPath = (pathname) => languageOf(pathname.split('/')[1]);
 
   /** Site paths, relative to ORIGIN, in one language (German when unknown). */
   const sitePaths = (language) => {
@@ -36,6 +38,7 @@ globalThis.BHML = (() => {
       logout: `${prefix}/logout`,
       cart: `${prefix}/cart`,
       cartAdd: `${prefix}/cart/add`,
+      cartRemove: `${prefix}/cart/entry/execute/REMOVE`,
       orders: `${prefix}/my-account/orders`,
       catalog: `${prefix}/${catalog}/c/10000`,
     });
@@ -84,6 +87,8 @@ globalThis.BHML = (() => {
     ignoredCount: 'ignoredCount', // reminders shown on `ignoredDate` without an order following
     ignoredDate: 'ignoredDate', // YYYY-MM-DD
     orderedDate: 'orderedDate', // YYYY-MM-DD: the last day an order for that day was seen
+    // --- housekeeping ---
+    reloadedFor: 'reloadedFor', // version an outdated service worker has made way for
   });
 
   /** Keys written by earlier versions; migrated or deleted by the service worker. */
@@ -120,7 +125,6 @@ globalThis.BHML = (() => {
     checkNow: 'reminder:check',
     testNotification: 'reminder:test',
     signedIn: 'session:signed-in', // a site page noticed that the user has signed in
-    messages: 'i18n:messages', // a site page asks for the texts in the site's language
     saveCredentials: 'credentials:save',
     loadCredentials: 'credentials:load',
     clearCredentials: 'credentials:clear',
@@ -173,7 +177,7 @@ globalThis.BHML = (() => {
     return chrome.i18n.getMessage(key, substitutions.map(String)) || key;
   };
 
-  /** Reads one _locales table; works in the extension's own contexts (popup, worker). */
+  /** Reads one _locales table (for the site's pages, the manifest makes them accessible). */
   const readMessages = async (language) => {
     if (!Object.hasOwn(SITES, language)) return null;
     try {
@@ -189,12 +193,11 @@ globalThis.BHML = (() => {
    * browser's own). Nothing is loaded when the browser already speaks it.
    *
    * @param {string|null|undefined} language
-   * @param {(language: string) => Promise<object|null>} [load] content scripts ask the worker
    */
-  const useLanguage = async (language, load = readMessages) => {
+  const useLanguage = async (language) => {
     const needed =
       Object.hasOwn(SITES, language) && chrome.i18n.getMessage('uiLanguage') !== language;
-    useMessages(needed ? await load(language) : null);
+    useMessages(needed ? await readMessages(language) : null);
   };
 
   // ---- date / time helpers ----------------------------------------------------
@@ -369,8 +372,10 @@ globalThis.BHML = (() => {
     return { status: mentioned ? 'ordered' : 'none', confident: false };
   };
 
-  // "23.12. … Bestellende … 12:30": day, month, hours, minutes of one cart slot.
-  const CART_SLOT = /(\d{1,2})\.(\d{1,2})\.[\s\S]{0,80}?Bestellende[^\d]{0,20}(\d{1,2}):(\d{2})/gi;
+  // One pickup time of the cart: a radio button that carries its day, and behind it, before
+  // the next one, "Bestellende" and a time: day, hours, minutes.
+  const CART_SLOT =
+    /\bdata-date=["'](\d{4}-\d{2}-\d{2})["'](?:(?!\bdata-date=)[\s\S])*?Bestellende(?:<(?![^>]*\bdata-date=)[^>]*>|&[^;\s]+;|[^<&\d])*(\d{1,2}):(\d{2})/g;
 
   /**
    * Finds today's "Bestellende" (order deadline) in the cart page.
@@ -386,13 +391,12 @@ globalThis.BHML = (() => {
     if (typeof html !== 'string') return { status: 'unknown' };
     if (isLoggedOutHtml(html)) return { status: 'loggedout' };
 
-    const day = now.getDate();
-    const month = now.getMonth() + 1;
+    const today = ymd(now);
     let latest = null;
     let sawSlot = false;
-    for (const [, slotDay, slotMonth, hours, minutes] of html.matchAll(CART_SLOT)) {
+    for (const [, day, hours, minutes] of html.matchAll(CART_SLOT)) {
       sawSlot = true;
-      if (Number(slotDay) !== day || Number(slotMonth) !== month) continue;
+      if (day !== today) continue;
       const deadline = new Date(now);
       deadline.setHours(Number(hours), Number(minutes), 0, 0);
       if (!latest || deadline > latest) latest = deadline;
@@ -434,6 +438,7 @@ globalThis.BHML = (() => {
   return {
     ORIGIN,
     SITES,
+    languageOf,
     languageOfPath,
     sitePaths,
     siteUrls,

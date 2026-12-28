@@ -365,6 +365,7 @@ describe('one-click order: nothing is ordered unless it is safe', () => {
   test('no order for today (even in an empty month): adds exactly this product', async () => {
     // Up to 3.5.4 an empty order list made the check time out and refuse.
     const { view, posts } = await clickOrder(ordersPage({ orders: [] }), {
+      '/de_DE/cart': { status: 500, body: errorPage() }, // empty
       '/de_DE/cart/add': { status: 500, body: errorPage() }, // stop here; the rest needs a browser
     });
     assert.equal(posts.length, 1);
@@ -494,19 +495,34 @@ describe('on the English site', () => {
       ['Good', 'Neutral', 'Not again'],
     );
     assert.equal(view.data.siteLanguage, 'en');
-    assert.deepEqual(view.sent(), [{ type: 'i18n:messages', language: 'en' }]);
+    assert.deepEqual(view.sent(), [], 'without help from the service worker');
     assert.deepEqual(view.errors, []);
   });
 
-  test('needs no table for the language the browser already speaks', async () => {
-    const view = await openPage({ html: catalogPage(), url: URLS.catalog });
-    assert.equal(view.data.siteLanguage, 'de');
-    assert.deepEqual(view.sent(), []);
+  test('without a language in the address, the footer decides, then the page itself', async () => {
+    const url = `${SITE}/`;
+    const footer = (code) => `<form id="lang-form" action="/_s/language" method="post">
+      <select name="code" id="lang-selector">
+        <option value="de_DE"${code === 'de_DE' ? ' selected' : ''}>Deutsch</option>
+        <option value="en_DE"${code === 'en_DE' ? ' selected' : ''}>English</option>
+      </select></form>`;
+    const languageOf = async (html) => {
+      const view = await openPage({ html, url, storage: { siteLanguage: 'de' } });
+      return [view.data.siteLanguage, view.$('a.bhml-catalog-btn').textContent];
+    };
+    const german = homePage(); // <html lang="de">
+    const english = german.replace('<html lang="de">', '<html lang="en_DE">');
+
+    const withFooter = (html, code) => html.replace('</main>', `</main>${footer(code)}`);
+    assert.deepEqual(await languageOf(withFooter(german, 'en_DE')), ['en', 'Available items']);
+    assert.deepEqual(await languageOf(withFooter(english, 'de_DE')), ['de', 'verfügbare Artikel']);
+    assert.deepEqual(await languageOf(english), ['en', 'Available items']);
   });
 
   test('a one-click order stays on the English paths', async () => {
     const { fetch, calls } = fakeFetch({
       '/de_DE/my-account/orders': ordersPage({ orders: [] }),
+      '/en_DE/cart': { status: 500, body: errorPage() }, // empty
       '/en_DE/cart/add': { status: 500, body: errorPage() },
     });
     const view = await openPage({ html: productPage(dal), url: EN.product, fetch });

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "3.8.0",
+  "version": "3.9.0",
   "description": "__MSG_extDesc__",
   "default_locale": "de",
   "minimum_chrome_version": "111",
@@ -25,6 +25,12 @@
       "48": "icons/icon48.png"
     }
   },
+  "web_accessible_resources": [
+    {
+      "resources": ["_locales/*/messages.json"],
+      "matches": ["https://menuelounge.com/*"]
+    }
+  ],
   "content_scripts": [
     {
       "matches": ["https://menuelounge.com/*"],

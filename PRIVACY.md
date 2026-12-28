@@ -1,6 +1,6 @@
 # Datenschutzerklärung / Privacy Policy
 
-**better Hofmann MenueLounge** (Browser-Erweiterung) · Stand / last updated: 2026-12-24
+**better Hofmann MenueLounge** (Browser-Erweiterung) · Stand / last updated: 2026-12-28
 
 _[English version below](#privacy-policy-english)_
 
@@ -31,7 +31,9 @@ Die Erweiterung erfasst keine Browser-Chronik und liest keine anderen Websites.
 Nur an `https://menuelounge.com`, also an die Website, die du ohnehin benutzt:
 
 - Abrufe deiner Bestellhistorie und des Warenkorbs (wie beim normalen Aufruf der Seiten),
-- beim Klick auf „Bestellen“: das Produkt in den Warenkorb legen und den Warenkorb absenden,
+- beim Klick auf „Bestellen“: das Produkt in den Warenkorb legen, die heutige Ausgabezeit
+  auswählen und den Warenkorb absenden; wenn du „Nur dieses bestellen“ wählst, vorher die
+  anderen Produkte aus dem Warenkorb entfernen,
 - bei aktivierter automatischer Anmeldung: Absenden des Anmeldeformulars der Website.
 
 An den Entwickler oder an Dritte wird nichts übertragen. Es findet kein Verkauf, keine
@@ -91,7 +93,9 @@ The extension does not collect your browsing history and does not read any other
 Only to `https://menuelounge.com`, the site you are using anyway:
 
 - requests for your order history and cart (as when you open those pages),
-- when you click "Order now": adding the product to the cart and submitting the cart,
+- when you click "Order now": adding the product to the cart, selecting today's pickup time
+  and submitting the cart; if you choose "Order only this", removing the other products from
+  the cart before that,
 - with automatic sign-in enabled: submitting the site's login form.
 
 Nothing is sent to the developer or to third parties. Data is not sold, not shared and not

@@ -81,6 +81,12 @@ if (worker && exists(worker)) {
     [...args.matchAll(/'([^']+)'/g)].map(([, path]) => path),
   );
   for (const file of imports) if (!exists(file)) fail(`${worker} imports missing file ${file}`);
+
+  // The worker takes any other version in the manifest as a sign that it is outdated itself.
+  const [, version] = /^const VERSION = '([^']*)';$/m.exec(read(worker)) ?? [];
+  if (version !== manifest.version) {
+    fail(`${worker} says version ${version}, the manifest ${manifest.version}`);
+  }
 }
 for (const page of pages) {
   const dir = join(page, '..');

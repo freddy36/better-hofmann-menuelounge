@@ -227,14 +227,28 @@ describe('messages', () => {
   });
 });
 
-describe('language tables', () => {
-  test('go to pages of the site only, and only for the two languages', async () => {
-    const { send } = await setUp();
-    const request = { type: 'i18n:messages', language: 'en' };
-    assert.equal((await send(request, POPUP)).ok, false);
-    assert.deepEqual(await send({ ...request, language: '../../manifest' }, CATALOG_PAGE), {
-      ok: true,
-      result: null,
-    });
+describe('an outdated worker', () => {
+  // Chrome keeps the cached worker when the files are replaced and it is only restarted.
+  const start = async (version, storage) => {
+    const mock = createChrome({ storage });
+    mock.chrome.runtime.getManifest = () => ({ version });
+    const { fetch } = fakeFetch({});
+    loadScripts({ chrome: mock.chrome, fetch, indexedDB: createIndexedDB() }, ['background.js']);
+    await tick();
+    return { reloads: mock.chrome.runtime.reloads, data: mock.data };
+  };
+
+  test('makes way for the new version, once', async () => {
+    const { reloads, data } = await start('99.0.0');
+    assert.equal(reloads, 1);
+    assert.equal(data.reloadedFor, '99.0.0');
+    assert.equal((await start('99.0.0', data)).reloads, 0, 'never a second time');
+    assert.equal((await start('99.0.1', data)).reloads, 1, 'but for the version after it');
+  });
+
+  test('a current worker stays', async () => {
+    const { chrome, data } = await setUp();
+    assert.equal(chrome.runtime.reloads, 0);
+    assert.equal(data.reloadedFor, undefined);
   });
 });

@@ -169,7 +169,7 @@ BHML.login = (() => {
 
         const answer = await BHML.ui.confirm({
           title: t('consentTitle'),
-          paragraphs: [t('consentQuestion'), t('consentStorage'), t('consentDecline')],
+          content: [t('consentQuestion'), t('consentStorage'), t('consentDecline')],
           confirmLabel: t('consentSave'),
           cancelLabel: t('consentDontSave'),
         });

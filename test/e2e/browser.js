@@ -31,28 +31,38 @@ export const findChrome = () => CANDIDATES.find((path) => path && existsSync(pat
 
 /**
  * @param {number} sitePort port of the mock site
+ * @param {object} [options]
+ * @param {string} [options.language] the browser's own language, e.g. "en_US"
+ * @param {string} [options.dir] the extension's folder
+ * @param {string} [options.profile] a profile to be used for several starts, as in real life;
+ *   whoever passes it deletes it
  */
-export const launchWithExtension = async (sitePort) => {
+export const launchWithExtension = async (
+  sitePort,
+  { language = 'de_DE', dir = EXTENSION_DIR, profile: keptProfile } = {},
+) => {
   const executablePath = findChrome();
   if (!executablePath) throw new Error('No Chrome found; set CHROME_PATH.');
-  const profile = mkdtempSync(join(tmpdir(), 'bhml-profile-'));
+  const profile = keptProfile ?? mkdtempSync(join(tmpdir(), 'bhml-profile-'));
 
   const browser = await puppeteer.launch({
     executablePath,
     headless: true,
     pipe: true, // required for loading unpacked extensions
-    enableExtensions: [EXTENSION_DIR],
+    // A list installs the extension afresh, which a second start must not do.
+    enableExtensions: keptProfile ? true : [dir],
     userDataDir: profile,
     defaultViewport: { width: 1366, height: 900 },
     protocolTimeout: 30000,
-    // A German browser. On Linux the UI language comes from the environment, not --lang.
-    env: { ...process.env, LANGUAGE: 'de_DE', LANG: 'de_DE.UTF-8' },
+    // On Linux the UI language comes from the environment, not from --lang.
+    env: { ...process.env, LANGUAGE: language, LANG: `${language}.UTF-8` },
     args: [
       '--no-sandbox',
       '--no-proxy-server',
       '--ignore-certificate-errors',
       `--host-rules=MAP menuelounge.com 127.0.0.1:${sitePort}`,
-      '--lang=de-DE',
+      `--lang=${language.replace('_', '-')}`,
+      ...(keptProfile ? [`--load-extension=${dir}`] : []),
     ],
   });
 
@@ -68,7 +78,7 @@ export const launchWithExtension = async (sitePort) => {
     popupUrl: `chrome-extension://${extensionId}/popup/popup.html`,
     close: async () => {
       await browser.close();
-      rmSync(profile, { recursive: true, force: true });
+      if (!keptProfile) rmSync(profile, { recursive: true, force: true });
     },
   };
 };

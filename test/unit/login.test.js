@@ -292,7 +292,7 @@ describe('asking for consent on a manual login', () => {
 
     assert.equal(view.dialogs.length, 1);
     assert.match(view.dialogs[0].title, /inoffizielle Erweiterung/);
-    assert.match(view.dialogs[0].paragraphs.join(' '), /verschlüsselt auf diesem Gerät/);
+    assert.match(view.dialogs[0].content.join(' '), /verschlüsselt auf diesem Gerät/);
     assert.deepEqual(view.sent(), [{ type: 'credentials:save', ...CREDENTIALS }]);
     assert.equal(view.siteSubmits(), 1);
     assert.equal(JSON.stringify(view.data).includes(CREDENTIALS.pass), false);
