@@ -26,18 +26,11 @@
   ]);
 
   // The texts follow the language of the site, which may not be the browser's.
-  const pageLanguage = BHML.languageOfPath(location.pathname);
+  const pageLanguage = BHML.ui.pageLanguage();
   if (pageLanguage && pageLanguage !== stored[K.siteLanguage]) {
     BHML.set({ [K.siteLanguage]: pageLanguage });
   }
-  await BHML.useLanguage(pageLanguage ?? stored[K.siteLanguage], async (language) => {
-    try {
-      const response = await chrome.runtime.sendMessage({ type: BHML.MSG.messages, language });
-      return response?.ok ? response.result : null;
-    } catch {
-      return null; // service worker unavailable: the browser's language will do
-    }
-  });
+  await BHML.useLanguage(pageLanguage ?? stored[K.siteLanguage]);
 
   BHML.ratings.init(stored[K.ratings], stored[K.nameToId]);
   BHML.catalogButton.ensure();

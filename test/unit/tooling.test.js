@@ -80,6 +80,10 @@ describe('version sync', () => {
     const root = join(dir, name);
     mkdirSync(join(root, 'extension'), { recursive: true });
     mkdirSync(join(root, 'scripts'));
+    writeFileSync(
+      join(root, 'extension', 'background.js'),
+      read('extension/background.js').replace(/^const VERSION = .*$/m, "const VERSION = '0.0.1';"),
+    );
     // The real manifest, at a version of its own so that every sync has something to do.
     writeFileSync(
       join(root, 'extension', 'manifest.json'),
@@ -103,6 +107,7 @@ describe('version sync', () => {
     return {
       root,
       manifest: () => readFileSync(join(root, 'extension', 'manifest.json'), 'utf8'),
+      worker: () => readFileSync(join(root, 'extension', 'background.js'), 'utf8'),
       sync: () =>
         spawnSync(process.execPath, [join(root, 'scripts', 'sync-version.mjs')], {
           cwd: root,
@@ -111,15 +116,17 @@ describe('version sync', () => {
     };
   };
 
-  test('writes the package version into the manifest and changes nothing else', () => {
-    const { manifest, sync } = project('plain', '4.5.6');
+  test('writes the package version into manifest and worker and changes nothing else', () => {
+    const { manifest, worker, sync } = project('plain', '4.5.6');
     const before = manifest();
+    const workerBefore = worker();
     const result = sync();
     assert.equal(result.status, 0, result.stderr);
     assert.equal(JSON.parse(manifest()).version, '4.5.6');
     assert.equal(JSON.parse(manifest()).manifest_version, 3);
     const versionLine = /^ {2}"version": ".*",$/m;
     assert.equal(manifest().replace(versionLine, ''), before.replace(versionLine, ''));
+    assert.equal(worker(), workerBefore.replace("VERSION = '0.0.1'", "VERSION = '4.5.6'"));
   });
 
   test('refuses versions Chrome would not accept', () => {
@@ -131,8 +138,8 @@ describe('version sync', () => {
     assert.equal(manifest(), before);
   });
 
-  test('`npm version` commits package.json and the manifest together and tags the release', () => {
-    const { root, manifest } = project('npm-version', '3.6.0');
+  test('`npm version` commits package.json and the extension together and tags the release', () => {
+    const { root, manifest, worker } = project('npm-version', '3.6.0');
     // An isolated git: no user configuration, hooks or signing from the machine running the tests.
     const env = {
       ...process.env,
@@ -157,9 +164,11 @@ describe('version sync', () => {
     assert.equal(npm.status, 0, npm.stderr);
 
     assert.equal(JSON.parse(manifest()).version, '3.7.0');
+    assert.match(worker(), /^const VERSION = '3\.7\.0';$/m);
     assert.equal(git('tag', '--list'), 'v3.7.0');
     assert.equal(git('status', '--porcelain'), '', 'nothing is left uncommitted');
     assert.deepEqual(git('show', '--name-only', '--format=', 'HEAD').split('\n').sort(), [
+      'extension/background.js',
       'extension/manifest.json',
       'package.json',
     ]);

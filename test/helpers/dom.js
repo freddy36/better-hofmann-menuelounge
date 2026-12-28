@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 
 import { JSDOM, VirtualConsole } from 'jsdom';
 
-import { createChrome } from './chrome-mock.js';
+import { TABLES, createChrome } from './chrome-mock.js';
 import { EXTENSION_DIR, readSource } from './load.js';
 
 const manifest = JSON.parse(readFileSync(`${EXTENSION_DIR}manifest.json`, 'utf8'));
@@ -86,11 +86,13 @@ export const openPage = async ({
   const mock = chromeMock ?? createChrome({ storage, onSendMessage });
 
   window.chrome = mock.chrome;
-  window.fetch =
-    fetch ??
-    (async (target) => {
-      throw new TypeError(`unexpected request to ${target}`);
-    });
+  window.fetch = async (target, init) => {
+    // The extension's own texts are always there; everything else is up to the test.
+    const [, language] = /^chrome-extension:.*\/_locales\/(\w+)\//.exec(target) ?? [];
+    if (language) return { ok: true, json: async () => structuredClone(TABLES[language]) };
+    if (fetch) return fetch(target, init);
+    throw new TypeError(`unexpected request to ${target}`);
+  };
   for (const [key, value] of Object.entries(session)) window.sessionStorage.setItem(key, value);
   fakeLayout(window);
 

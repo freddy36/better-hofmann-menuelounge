@@ -27,6 +27,9 @@
   "orderAdding": {
     "message": "Lege an…"
   },
+  "orderRemoving": {
+    "message": "Entferne…"
+  },
   "orderPlacing": {
     "message": "Bestelle…"
   },
@@ -42,17 +45,61 @@
   "orderAddFailed": {
     "message": "Das Produkt konnte nicht in den Warenkorb gelegt werden – es wurde nichts bestellt."
   },
+  "orderRemoveFailed": {
+    "message": "Die anderen Produkte konnten nicht aus dem Warenkorb entfernt werden – es wurde nichts bestellt. Bitte den Warenkorb prüfen."
+  },
   "orderCartEmpty": {
     "message": "Der Warenkorb ist leer – es gibt nichts zu bestellen."
   },
   "orderCartFailed": {
     "message": "Der Warenkorb konnte nicht geladen werden."
   },
+  "orderCartChanged": {
+    "message": "Im Warenkorb liegt etwas anderes als erwartet – es wurde nichts bestellt. Bitte den Warenkorb prüfen."
+  },
+  "orderNoSlot": {
+    "message": "Für heute bietet die Seite keine Ausgabezeit (mehr) an – es wurde nichts bestellt."
+  },
+  "orderChooseSlot": {
+    "message": "Für heute gibt es mehrere Ausgabezeiten – es wurde nichts bestellt. Bitte im Warenkorb eine auswählen und dort bestellen."
+  },
+  "orderLocked": {
+    "message": "Die Seite gibt die Bestellung nicht frei – es wurde nichts bestellt. Bitte den Warenkorb öffnen und dort bestellen."
+  },
+  "orderChoiceTitle": {
+    "message": "Warenkorb bestellen?"
+  },
+  "orderChoiceSingle": {
+    "message": "Das liegt schon im Warenkorb und wird für heute bestellt:"
+  },
+  "orderChoiceSeveral": {
+    "message": "Im Warenkorb liegt schon etwas. Alles zusammen für heute bestellen oder nur eines davon? Bei „Nur dieses bestellen“ wird der Rest aus dem Warenkorb entfernt."
+  },
+  "orderChoiceNew": {
+    "message": "neu"
+  },
+  "orderChoiceOnly": {
+    "message": "Nur dieses bestellen"
+  },
+  "orderChoiceAll": {
+    "message": "Alles bestellen"
+  },
+  "orderChoiceCancel": {
+    "message": "Abbrechen"
+  },
   "orderPlaced": {
     "message": "✓ Bestellung aufgegeben – siehe unten. Falls versehentlich: Bestellung kann storniert werden."
   },
   "orderUnconfirmed": {
     "message": "Bestellung konnte nicht bestätigt werden – bitte unten prüfen."
+  },
+  "orderUnconfirmedReason": {
+    "message": "Bestellung konnte nicht bestätigt werden – bitte unten prüfen. Meldung der Seite: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
   },
 
   "ratingGood": {

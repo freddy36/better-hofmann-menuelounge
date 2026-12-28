@@ -3,6 +3,34 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 3.9.0 – 2026-12-28
+
+### Added
+
+- **Choose what to order.** If there is something in the cart already, "Order now" first lists
+  all of it, one product per line, and asks: order everything, or only one product? "Order
+  only this" removes the others from the cart. A product that is in the cart already is not
+  added a second time.
+
+### Fixed
+
+- **"Order now" ordered nothing** and reported that the order could not be confirmed. The
+  site keeps its own order button locked until a pickup time is selected, and the cart only
+  remembers the one of the previous order. The extension now selects today's pickup time and
+  waits until the site has unlocked the button.
+- **English texts on the German site** (or the other way round) after an update by replacing
+  the files: Chrome went on running the old background part, which could not provide the
+  texts. The pages now load them directly, and an outdated background part replaces itself.
+- The reminder reads the order deadline from the cart again. It had been looking for it in
+  the wrong place and always used the _fallback deadline_.
+
+### Changed
+
+- "Order now" never orders for another day than today. If the site offers no pickup time for
+  today, or several, it says so instead.
+- If the site refuses an order, its reason is shown.
+- The language comes from the page's address, else from the language selection in its footer.
+
 ## 3.8.0 – 2026-12-24
 
 ### Added

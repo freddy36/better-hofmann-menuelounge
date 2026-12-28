@@ -40,9 +40,18 @@ BHML.ui = (() => {
     location.href = url;
   };
 
+  /**
+   * The language the site shows this page in ('de' or 'en'): from its address,
+   * else from the language selection in its footer, else from the page itself.
+   */
+  const pageLanguage = () =>
+    BHML.languageOfPath(location.pathname) ??
+    BHML.languageOf(document.querySelector('#lang-form [name="code"]')?.value) ??
+    BHML.languageOf(document.documentElement.lang);
+
   /** The site's paths and URLs in the language of the current page. */
-  const sitePaths = () => BHML.sitePaths(BHML.languageOfPath(location.pathname));
-  const siteUrls = () => BHML.siteUrls(BHML.languageOfPath(location.pathname));
+  const sitePaths = () => BHML.sitePaths(pageLanguage());
+  const siteUrls = () => BHML.siteUrls(pageLanguage());
 
   /**
    * Shows a short message at the top of the page.
@@ -62,29 +71,38 @@ BHML.ui = (() => {
   };
 
   /**
-   * Asks a yes/no question in a modal dialog that is clearly the extension's own.
-   * @param {{title: string, paragraphs: string[], confirmLabel: string, cancelLabel: string}} options
-   * @returns {Promise<'confirm'|'cancel'|'dismiss'>} 'dismiss' = closed without choosing (Esc)
+   * Asks a question in a modal dialog that is clearly the extension's own.
+   * @param {object} options
+   * @param {string} options.title
+   * @param {(string|Node)[]} options.content texts become paragraphs, elements are shown as they
+   *   are; a button in them with the class "bhml-dialog__btn" is one more answer: its value
+   * @param {string} options.confirmLabel
+   * @param {string} options.cancelLabel has the focus at first, so that a stray Enter does no harm
+   * @returns {Promise<string>} 'confirm', 'cancel', the value of a button in the content, or
+   *   'dismiss' when it was closed without choosing (Esc)
    */
-  const confirm = ({ title, paragraphs, confirmLabel, cancelLabel }) =>
+  const confirm = ({ title, content, confirmLabel, cancelLabel }) =>
     new Promise((resolve) => {
-      const button = (label, value, primary) =>
+      const button = (label, value, properties = {}) =>
         el('button', {
-          className: `bhml-dialog__btn${primary ? ' bhml-dialog__btn--primary' : ''}`,
+          className: 'bhml-dialog__btn',
           type: 'button',
           text: label,
           value,
+          ...properties,
         });
       const dialog = el('dialog', { className: 'bhml-dialog' }, [
         el('div', { className: 'bhml-dialog__title', text: title }),
         el(
           'div',
           { className: 'bhml-dialog__body' },
-          paragraphs.map((paragraph) => el('p', { text: paragraph })),
+          content.map((part) => (typeof part === 'string' ? el('p', { text: part }) : part)),
         ),
         el('div', { className: 'bhml-dialog__actions' }, [
-          button(cancelLabel, 'cancel', false),
-          button(confirmLabel, 'confirm', true),
+          button(cancelLabel, 'cancel', { autofocus: true }),
+          button(confirmLabel, 'confirm', {
+            className: 'bhml-dialog__btn bhml-dialog__btn--primary',
+          }),
         ]),
       ]);
 
@@ -104,5 +122,5 @@ BHML.ui = (() => {
       dialog.showModal();
     });
 
-  return { el, isShown, navigate, sitePaths, siteUrls, toast, confirm };
+  return { el, isShown, navigate, pageLanguage, sitePaths, siteUrls, toast, confirm };
 })();

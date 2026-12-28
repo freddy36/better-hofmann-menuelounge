@@ -20,8 +20,10 @@ import {
   CSRF,
   cartPage,
   catalogPage,
+  confirmationPage,
   errorPage,
   homePage,
+  isoDate,
   loginPage,
   orderDetailsPopup,
   orderEntry,
@@ -33,6 +35,7 @@ export const ACCOUNT = { user: 'test.nutzer@example.com', pass: 'geheim-123' };
 
 const SESSION_COOKIE = 'JSESSIONID';
 const SITE_SCRIPT = readFileSync(new URL('./site-scripts.js', import.meta.url), 'utf8');
+const CART_SCRIPT = readFileSync(new URL('./cart-scripts.js', import.meta.url), 'utf8');
 const ORDERS_PAGE_SCRIPTS =
   '<script src="/_ui/site.js"></script><script src="/_ui/slow.js"></script>';
 
@@ -71,10 +74,20 @@ export const startMockSite = async () => {
       sessions: new Set(),
       password: ACCOUNT.pass,
       cart: [],
+      // The pickup times on offer, and the one the cart remembers: that of an order a week ago.
+      slots: [{ day: new Date(), code: '1', deadline: '23:59' }],
+      slot: { day: new Date(Date.now() - 7 * 24 * 3600 * 1000), code: '' },
+      slotRequests: [], // the date in every request that selects a pickup time
+      refusal: '', // the site's reason for not accepting orders
+      alert: '', // shown on the next cart page
       orders: [], // orders of the "current month"
       otherMonths: {}, // { 'YYYY-MM': order[] } for the month dropdown
       orderSeq: 100000,
       addToCartFails: false,
+      addToCartIgnored: false, // the site says yes, but does not add anything
+      cartUnavailable: 0, // that many requests for the cart are answered with an error first
+      removalFails: false,
+      removalIgnored: false, // the site says yes, but does not remove anything
       requests: [], // "METHOD /path" of every request, for assertions
       placedOrders: 0,
       loginAttempts: 0,
@@ -110,6 +123,9 @@ export const startMockSite = async () => {
     // ---- static bits -----------------------------------------------------------------
     if (path === '/_ui/site.js') {
       return send(200, SITE_SCRIPT, { 'Content-Type': 'text/javascript; charset=utf-8' });
+    }
+    if (path === '/_ui/cart.js') {
+      return send(200, CART_SCRIPT, { 'Content-Type': 'text/javascript; charset=utf-8' });
     }
     if (path === '/_ui/slow.js') {
       // Keeps the parser busy for a moment, like the real page's other scripts do.
@@ -182,7 +198,40 @@ export const startMockSite = async () => {
     if (path === '/de_DE/cart' && method === 'GET') {
       // Like the real site: an empty cart is answered with an error page.
       if (state.cart.length === 0) return send(500, errorPage());
-      return send(200, cartPage({ items: state.cart, deadline: '23:59' }));
+      if (state.cartUnavailable > 0) {
+        state.cartUnavailable--;
+        return send(503, errorPage());
+      }
+      const html = cartPage({
+        items: state.cart,
+        slots: state.slots,
+        remembered: state.slot,
+        alert: state.alert,
+        scripts: '<script src="/_ui/cart.js"></script>',
+      });
+      state.alert = '';
+      return send(200, html);
+    }
+    if (path === '/de_DE/cart/entry/execute/REMOVE' && method === 'POST') {
+      const form = await readBody(request);
+      if (state.removalFails || form.get('CSRFToken') !== CSRF) return send(500, errorPage());
+      for (const number of form.getAll('entryNumbers')) {
+        // The products are numbered as they come, so those behind this one move up.
+        const product = [...new Set(state.cart)][Number(number)];
+        if (!state.removalIgnored) state.cart = state.cart.filter((item) => item !== product);
+      }
+      return redirect('/de_DE/cart');
+    }
+    if (path === '/de_DE/cart/updateCartCycle' && method === 'GET') {
+      const date = url.searchParams.get('shiftDateIso');
+      // The code comes twice: from the hidden field and from the radio button.
+      const code = url.searchParams.getAll('shiftCycleCode').at(-1);
+      state.slotRequests.push(date);
+      state.slot = state.slots.find((slot) => isoDate(slot.day) === date && slot.code === code) ?? {
+        ...state.slot,
+        code: '',
+      };
+      return redirect('/de_DE/cart');
     }
     if (path === '/de_DE/cart/add' && method === 'POST') {
       const form = await readBody(request);
@@ -190,21 +239,24 @@ export const startMockSite = async () => {
       if (state.addToCartFails || form.get('CSRFToken') !== CSRF || !product?.available) {
         return send(500, errorPage());
       }
-      state.cart.push(product);
+      if (!state.addToCartIgnored) state.cart.push(product);
       return send(200, '{"quantity":1}', { 'Content-Type': 'application/json' });
     }
-    if (path === '/de_DE/cart/placeOrder' && method === 'POST') {
-      const form = await readBody(request);
-      if (form.get('CSRFToken') !== CSRF) return send(403, 'bad token');
+    if (path === '/de_DE/cart/orderNow' && method === 'GET') {
+      if (state.refusal || !state.slots.includes(state.slot) || state.cart.length === 0) {
+        state.alert = state.refusal;
+        return redirect('/de_DE/cart');
+      }
       for (const product of state.cart) {
         state.orders.unshift(
-          orderEntry({ product, pickup: new Date(), orderNumber: String(++state.orderSeq) }),
+          orderEntry({ product, pickup: state.slot.day, orderNumber: String(++state.orderSeq) }),
         );
         state.placedOrders++;
       }
       state.cart = [];
-      return redirect('/de_DE/my-account/orders');
+      return redirect('/de_DE/checkout/orderConfirmation');
     }
+    if (path === '/de_DE/checkout/orderConfirmation') return send(200, confirmationPage());
 
     return send(404, 'not found');
   };

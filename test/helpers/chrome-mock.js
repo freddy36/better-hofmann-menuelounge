@@ -14,6 +14,9 @@ const table = (language) =>
     ),
   );
 export const TABLES = Object.freeze({ de: table('de'), en: table('en') });
+const MANIFEST = JSON.parse(
+  readFileSync(new URL('../../extension/manifest.json', import.meta.url), 'utf8'),
+);
 const MESSAGES = TABLES.de;
 
 /** chrome.i18n.getMessage for the default (German) locale. */
@@ -98,12 +101,12 @@ export const createChrome = ({ storage = {}, onSendMessage } = {}) => {
     id: 'bhml-test-extension-id',
     lastError: undefined,
     getURL: (path) => `chrome-extension://bhml-test-extension-id/${path}`,
-    getManifest: () => ({ version: '0.0.0-test' }),
+    getManifest: () => structuredClone(MANIFEST),
+    reloads: 0,
+    reload: () => void runtime.reloads++,
     sent: [],
     sendMessage: async (message) => {
       runtime.sent.push(message);
-      // The one message the mock answers by itself: the worker's language tables.
-      if (message.type === 'i18n:messages') return { ok: true, result: TABLES[message.language] };
       return onSendMessage ? onSendMessage(message) : undefined;
     },
     onMessage: event(),

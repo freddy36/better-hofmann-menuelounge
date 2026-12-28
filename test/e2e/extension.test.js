@@ -6,11 +6,11 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 
-import { PRODUCTS } from '../helpers/site.js';
+import { PRODUCTS, germanDate } from '../helpers/site.js';
 import { SITE, findChrome, launchWithExtension } from './browser.js';
 import { ACCOUNT, startMockSite } from './mock-site.js';
 
-const [dal, nudeln, suppe] = PRODUCTS;
+const [dal, nudeln, suppe, taler] = PRODUCTS;
 const CATALOG = '/de_DE/Betriebsverpflegung/c/10000';
 const ORDERS = '/de_DE/my-account/orders';
 const RED = 'rgb(200, 16, 46)';
@@ -431,8 +431,25 @@ describe('extension in Chrome', { skip }, () => {
   // ---- one-click order ----------------------------------------------------------------------------
 
   describe('one-click order', () => {
-    const orderButton = `.product__item:has(.bhml-rate[data-code="${dal.code}"]) .bhml-order-btn`;
-    const posts = (path) => site.state.requests.filter((request) => request === `POST ${path}`);
+    const orderButtonOf = (product) =>
+      `.product__item:has(.bhml-rate[data-code="${product.code}"]) .bhml-order-btn`;
+    const orderButton = orderButtonOf(dal);
+    const requests = (request) => site.state.requests.filter((entry) => entry === request);
+    const posts = (path) => requests(`POST ${path}`);
+    const submissions = () => requests('GET /de_DE/cart/orderNow').length;
+    const today = () => site.state.slots[0].day;
+    /** Presses "Bestellen" and waits for the order history that follows an order. */
+    const orderAndWait = (page, button = orderButton) =>
+      Promise.all([page.waitForNavigation({ timeout: 25000 }), page.click(button)]);
+    /** Presses "Bestellen" for an order that is not placed; resolves with the message. */
+    const orderInVain = async (page, button = orderButton) => {
+      await page.click(button);
+      const toast = await page.waitForSelector('.bhml-toast', { timeout: 25000 });
+      assert.equal(new URL(page.url()).pathname, CATALOG, 'stays on the page');
+      assert.equal(site.state.placedOrders, 0);
+      assert.equal(submissions(), 0, 'the order button is not pressed');
+      return toast.evaluate((node) => node.textContent);
+    };
 
     test('orders the product and confirms it on the order history', async () => {
       await signIn();
@@ -443,9 +460,319 @@ describe('extension in Chrome', { skip }, () => {
       assert.match(await toastText(page), /Bestellung aufgegeben/);
       assert.equal(site.state.placedOrders, 1);
       assert.equal(site.state.orders[0].product, dal.name);
-      assert.equal(posts('/de_DE/cart/placeOrder').length, 1, 'the cart is submitted exactly once');
+      assert.equal(submissions(), 1, 'the cart is submitted exactly once');
       assert.deepEqual(site.state.cart, []);
       assert.deepEqual(problems, []);
+    });
+
+    test("selects today's pickup time, as the cart still holds the previous one", async () => {
+      await signIn();
+      const page = await open(CATALOG);
+      await orderAndWait(page);
+      assert.equal(site.state.placedOrders, 1);
+      assert.equal(site.state.slotRequests.at(-1), ymd(today()));
+      assert.ok(site.state.orders[0].dateAndShift.startsWith(germanDate(today())));
+    });
+
+    test('leaves a pickup time alone that is selected already', async () => {
+      await signIn();
+      site.state.slot = site.state.slots[0];
+      const page = await open(CATALOG);
+      await orderAndWait(page);
+      assert.equal(site.state.placedOrders, 1);
+      assert.deepEqual(site.state.slotRequests, []);
+    });
+
+    test('selects it again if the site has it selected, but keeps its button locked', async () => {
+      await signIn();
+      site.state.slot = { day: today(), code: '1', marked: false };
+      const page = await open(CATALOG);
+      await orderAndWait(page);
+      assert.equal(site.state.placedOrders, 1);
+      assert.equal(site.state.slotRequests.at(-1), ymd(today()));
+    });
+
+    test('never orders for another day', async () => {
+      await signIn();
+      const tomorrow = { day: daysAgo(-1), code: '1', deadline: '23:59' };
+      site.state.slots = [tomorrow];
+      site.state.slot = tomorrow; // even though the site would accept this order right away
+      const page = await open(CATALOG);
+      assert.match(await orderInVain(page), /keine Ausgabezeit/);
+      assert.deepEqual(site.state.slotRequests, []);
+      assert.equal(await text(page, orderButton), 'Bestellen');
+    });
+
+    test('orders nothing when no pickup time is on offer', async () => {
+      await signIn();
+      site.state.slots = [];
+      const page = await open(CATALOG);
+      assert.match(await orderInVain(page), /keine Ausgabezeit/);
+    });
+
+    test('leaves the choice between several pickup times to the user', async () => {
+      await signIn();
+      site.state.slots.push({ day: today(), code: '2', time: '11:30', deadline: '23:59' });
+      const page = await open(CATALOG);
+      assert.match(await orderInVain(page), /mehrere Ausgabezeiten/);
+      assert.deepEqual(site.state.slotRequests, []);
+
+      site.state.slot = site.state.slots[1]; // chosen in the cart
+      await page.reload();
+      await page.waitForSelector(orderButton);
+      await page.click(orderButton);
+      await page.waitForSelector('dialog.bhml-dialog[open]'); // the product is in the cart by now
+      await orderAndWait(page, '.bhml-dialog__btn[value="confirm"]');
+      assert.equal(site.state.placedOrders, 1);
+      assert.deepEqual(site.state.slotRequests, []);
+    });
+
+    describe('with something in the cart already', () => {
+      const CONFIRM = '.bhml-dialog__btn[value="confirm"]';
+      const CANCEL = '.bhml-dialog__btn[value="cancel"]';
+      const nudelnButton = orderButtonOf(nudeln);
+
+      /** Presses an order button; resolves with the lines of the dialog that opens. */
+      const askedFor = async (page, button) => {
+        await page.click(button);
+        return linesOf(page);
+      };
+      const linesOf = async (page) => {
+        await page.waitForSelector('dialog.bhml-dialog[open]', { timeout: 25000 });
+        return page.$$eval('.bhml-dialog .bhml-items__item', (items) =>
+          items.map((item) =>
+            ['quantity', 'name']
+              .map((part) => item.querySelector(`.bhml-items__${part}`).textContent)
+              .join(' '),
+          ),
+        );
+      };
+      /** Presses "Nur dieses bestellen" in the given line of the dialog, counted from 1. */
+      const onlyLine = (line) => `.bhml-items__item:nth-child(${line}) .bhml-items__only`;
+      const removals = () => posts('/de_DE/cart/entry/execute/REMOVE').length;
+      const confirmAndWait = (page) =>
+        Promise.all([page.waitForNavigation({ timeout: 25000 }), page.click(CONFIRM)]);
+      const cancel = async (page, button) => {
+        await page.click(CANCEL);
+        await page.waitForFunction(
+          (selector) => !document.querySelector(selector).disabled,
+          {},
+          button,
+        );
+        assert.equal(submissions(), 0);
+        assert.equal(await count(page, '.bhml-toast'), 0);
+      };
+
+      test('shows all of it, the new product included, and orders after a yes', async () => {
+        await signIn();
+        site.state.cart = [dal, dal, taler];
+        const page = await open(CATALOG);
+        const everything = [
+          `2 × ${dal.name}`,
+          `1 × ${taler.name}`,
+          `1 × ${nudeln.name} neu`, // as it is called on its tile
+        ];
+        assert.deepEqual(await askedFor(page, nudelnButton), everything);
+        await cancel(page, nudelnButton);
+        assert.deepEqual(site.state.cart, [dal, dal, taler], 'after a no the cart is as it was');
+
+        assert.deepEqual(await askedFor(page, nudelnButton), everything);
+        await confirmAndWait(page);
+        assert.equal(site.state.placedOrders, 4);
+        assert.equal(removals(), 0);
+        assert.deepEqual(problems, []);
+      });
+
+      test('can order only the new product and removes the others', async () => {
+        await signIn();
+        site.state.cart = [dal, dal, taler];
+        const page = await open(CATALOG);
+        await askedFor(page, nudelnButton);
+        await Promise.all([page.waitForNavigation({ timeout: 25000 }), page.click(onlyLine(3))]);
+        assert.match(await toastText(page), /Bestellung aufgegeben/);
+        assert.deepEqual(
+          site.state.orders.map(({ product }) => product),
+          [nudeln.historyName],
+        );
+        assert.equal(removals(), 2);
+        assert.deepEqual(site.state.cart, []);
+        assert.deepEqual(problems, []);
+      });
+
+      test('can order only one that was there before; the new one is not added then', async () => {
+        await signIn();
+        // The site numbers the rest anew after each removal: number 1 is taler first, then dal.
+        site.state.cart = [suppe, taler, dal, dal];
+        const page = await open(CATALOG);
+        await askedFor(page, nudelnButton);
+        await Promise.all([page.waitForNavigation({ timeout: 25000 }), page.click(onlyLine(3))]);
+        assert.deepEqual(
+          site.state.orders.map(({ product }) => product),
+          [dal.name, dal.name],
+        );
+        assert.deepEqual(posts('/de_DE/cart/add'), []);
+        assert.equal(removals(), 2);
+      });
+
+      test('removes nothing when the new product cannot be added', async () => {
+        await signIn();
+        site.state.cart = [dal, taler];
+        site.state.addToCartFails = true;
+        const page = await open(CATALOG);
+        await askedFor(page, nudelnButton);
+        await page.click(onlyLine(3));
+        assert.match(await toastText(page), /konnte nicht in den Warenkorb gelegt werden/);
+        assert.deepEqual(site.state.cart, [dal, taler]);
+        assert.equal(removals(), 0);
+      });
+
+      test('orders nothing when the others cannot be removed', async () => {
+        await signIn();
+        for (const problem of ['removalFails', 'removalIgnored']) {
+          site.state.cart = [dal, taler];
+          site.state[problem] = true;
+          const page = await open(CATALOG);
+          await askedFor(page, orderButton);
+          await page.click(onlyLine(1));
+          assert.match(await toastText(page), /konnten nicht aus dem Warenkorb entfernt werden/);
+          assert.equal(submissions(), 0, problem);
+          assert.deepEqual(site.state.cart, [dal, taler]);
+          site.state[problem] = false;
+        }
+      });
+
+      test('does not touch the cart when there is no pickup time for today', async () => {
+        await signIn();
+        site.state.cart = [taler];
+        site.state.slots = [];
+        const page = await open(CATALOG);
+        assert.match(await orderInVain(page), /keine Ausgabezeit/);
+        assert.equal(await count(page, 'dialog'), 0);
+        assert.deepEqual(site.state.cart, [taler]);
+      });
+
+      test('a stray Enter orders nothing', async () => {
+        await signIn();
+        site.state.cart = [dal, taler];
+        const page = await open(CATALOG);
+        await askedFor(page, nudelnButton);
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => !document.querySelector('dialog'));
+        await sleep(300);
+        assert.deepEqual(site.state.cart, [dal, taler]);
+        assert.deepEqual([submissions(), removals(), posts('/de_DE/cart/add').length], [0, 0, 0]);
+      });
+
+      test('also shows the chosen product when it is one of them, and adds no second one', async () => {
+        await signIn();
+        site.state.cart = [dal, nudeln];
+        const page = await open(CATALOG);
+        assert.deepEqual(await askedFor(page, nudelnButton), [
+          `1 × ${dal.name}`,
+          `1 × ${nudeln.name}`,
+        ]);
+        await confirmAndWait(page);
+        assert.equal(site.state.placedOrders, 2);
+        assert.deepEqual(posts('/de_DE/cart/add'), []);
+      });
+
+      test('also asks when it is only the chosen product', async () => {
+        // As after an attempt that got no further than the cart.
+        await signIn();
+        site.state.cart = [dal];
+        const page = await open(CATALOG);
+        assert.deepEqual(await askedFor(page, orderButton), [`1 × ${dal.name}`]);
+        assert.equal(await text(page, CONFIRM), 'Bestellen');
+        assert.equal(await count(page, '.bhml-items__only'), 0, 'there is nothing to choose');
+        await confirmAndWait(page);
+        assert.equal(site.state.placedOrders, 1);
+        assert.deepEqual(posts('/de_DE/cart/add'), []);
+      });
+
+      test('names the product on its own page, too', async () => {
+        await signIn();
+        site.state.cart = [dal];
+        const page = await open(`/de_DE/x/p/${nudeln.code}`);
+        assert.deepEqual(await askedFor(page, '.bhml-order-btn'), [
+          `1 × ${dal.name}`,
+          `1 × ${nudeln.name} neu`,
+        ]);
+        await cancel(page, '.bhml-order-btn');
+      });
+
+      test('still asks if the cart could not be read at first', async () => {
+        await signIn();
+        site.state.cart = [taler];
+        site.state.cartUnavailable = 1;
+        const page = await open(CATALOG);
+        const everything = [`1 × ${taler.name}`, `1 × ${dal.name}`];
+        assert.deepEqual(await askedFor(page, orderButton), everything);
+        await cancel(page, orderButton);
+
+        site.state.cart = [taler];
+        site.state.cartUnavailable = 1;
+        assert.deepEqual(await askedFor(page, orderButton), everything);
+        await Promise.all([page.waitForNavigation({ timeout: 25000 }), page.click(onlyLine(2))]);
+        assert.deepEqual(
+          site.state.orders.map(({ product }) => product),
+          [dal.name],
+        );
+        assert.deepEqual(site.state.cart, []);
+      });
+
+      test('orders nothing when the site has not added the product after all', async () => {
+        await signIn();
+        site.state.cart = [taler];
+        site.state.addToCartIgnored = true;
+        const page = await open(CATALOG);
+        await askedFor(page, orderButton);
+        await page.click(CONFIRM);
+        assert.match(await toastText(page), /konnte nicht in den Warenkorb gelegt werden/);
+        assert.equal(submissions(), 0);
+      });
+
+      test('a long list scrolls inside the dialog, and long names wrap', async () => {
+        await signIn();
+        const long = { ...dal, name: `Schnitzel ${'mit extra viel Beilage '.repeat(6)}` };
+        site.state.cart = [
+          long,
+          ...Array.from({ length: 20 }, (_, i) => ({ ...dal, code: `9${i}` })),
+        ];
+        const page = await open(CATALOG);
+        assert.equal((await askedFor(page, nudelnButton)).length, 22);
+        const layout = await page.evaluate(() => {
+          const dialog = document.querySelector('.bhml-dialog');
+          const list = dialog.querySelector('.bhml-items');
+          const button = dialog.querySelector('[value="confirm"]').getBoundingClientRect();
+          return {
+            fits: dialog.getBoundingClientRect().height <= window.innerHeight,
+            buttonVisible: button.bottom <= window.innerHeight,
+            scrolls: list.scrollHeight > list.clientHeight,
+            sideways: list.scrollWidth > list.clientWidth,
+          };
+        });
+        assert.deepEqual(layout, {
+          fits: true,
+          buttonVisible: true,
+          scrolls: true,
+          sideways: false,
+        });
+        await cancel(page, nudelnButton);
+      });
+    });
+
+    test('passes on the reason when the site refuses the order', async () => {
+      await signIn();
+      site.state.refusal = 'Die Bestellfrist ist abgelaufen.';
+      const page = await open(CATALOG);
+      await orderAndWait(page);
+      assert.equal(new URL(page.url()).pathname, ORDERS);
+      assert.match(
+        await toastText(page),
+        /nicht bestätigt werden.*Meldung der Seite: Die Bestellfrist ist abgelaufen\./,
+      );
+      assert.equal(site.state.placedOrders, 0);
+      assert.equal(submissions(), 1, 'it is not tried again');
     });
 
     test('works for the first order of a month, too', async () => {
@@ -483,7 +810,7 @@ describe('extension in Chrome', { skip }, () => {
       await page.click(orderButton);
       assert.match(await toastText(page), /konnte nicht in den Warenkorb gelegt werden/);
       assert.equal(site.state.placedOrders, 0);
-      assert.deepEqual(posts('/de_DE/cart/placeOrder'), []);
+      assert.equal(submissions(), 0);
     });
 
     test('orders nothing when signed out', async () => {

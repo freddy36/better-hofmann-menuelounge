@@ -12,6 +12,9 @@
 'use strict';
 importScripts('shared.js', 'background/vault.js', 'background/reminder.js');
 
+/** The version of this file; scripts/sync-version.mjs keeps it equal to the manifest's. */
+const VERSION = '3.9.0';
+
 const ALARM = 'bhml-check';
 const CHECK_EVERY_MIN = 10;
 const FIRST_CHECK_DELAY_MS = 4000;
@@ -42,6 +45,22 @@ async function onInstalledOrUpdated() {
   await ensureAlarm();
 }
 
+/**
+ * Makes way for a newer copy of this worker.
+ *
+ * When the files of an unpacked extension are replaced and Chrome is then only
+ * restarted, it uses the new pages and content scripts but keeps running the
+ * worker it has cached. The manifest is always the new one, which gives that
+ * away. Once per version at most, so that this can never turn into a loop.
+ */
+async function reloadIfOutdated() {
+  const installed = chrome.runtime.getManifest().version;
+  if (installed === VERSION) return;
+  if ((await BHML.getOne(BHML.KEYS.reloadedFor)) === installed) return;
+  await BHML.set({ [BHML.KEYS.reloadedFor]: installed });
+  chrome.runtime.reload();
+}
+
 // ---- messages from the popup and the content script --------------------------------------
 
 /** The URL of the sender if it is a page of the site itself (top frame of a tab), else null. */
@@ -66,10 +85,6 @@ const MESSAGE_HANDLERS = {
   [BHML.MSG.signedIn]: async (_message, sender) => {
     if (!sitePageUrl(sender)) throw new Error('not allowed');
     await BHML.reminder.onSignedIn();
-  },
-  [BHML.MSG.messages]: (message, sender) => {
-    if (!sitePageUrl(sender)) throw new Error('not allowed');
-    return BHML.readMessages(message.language);
   },
   [BHML.MSG.loadCredentials]: (_message, sender) => {
     if (!isLoginPage(sender)) throw new Error('not allowed');
@@ -116,3 +131,4 @@ chrome.notifications.onClicked.addListener((id) => {
 });
 
 ensureAlarm().catch(report);
+reloadIfOutdated().catch(report);

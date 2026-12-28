@@ -32,9 +32,10 @@ Was sie kann:
   entschieden hast. Bist du abgemeldet, bittet sie dich stattdessen, dich anzumelden.
 
 • Bestellen mit einem Klick
-  Neben jedem „Warenkorb“-Knopf erscheint „Bestellen“: legt das Produkt in den Warenkorb
-  und sendet die Bestellung ab – ohne weitere Rückfrage. Achtung: Das löst eine
-  kostenpflichtige Bestellung aus. Für denselben Tag wird nie ein zweites Mal bestellt.
+  Neben jedem „Warenkorb“-Knopf erscheint „Bestellen“: legt das Produkt in den Warenkorb,
+  wählt die heutige Ausgabezeit und sendet die Bestellung ab – ohne weitere Rückfrage, außer
+  es liegt schon etwas im Warenkorb. Achtung: Das löst eine kostenpflichtige Bestellung aus.
+  Für denselben Tag wird nie ein zweites Mal bestellt.
 
 • Eigene Bewertungen
   Daumen hoch / neutral / „nicht nochmal“ an jedem Menü, in den Produktlisten und in der
@@ -74,9 +75,10 @@ What it does:
   asks you to sign in instead.
 
 • One-click ordering
-  An "Order now" button next to every "Add to cart" button puts the product into the cart and
-  submits the order without a further prompt. Note: this places a paid order. It never
-  orders a second time for the same day.
+  An "Order now" button next to every "Add to cart" button puts the product into the cart,
+  selects today's pickup time and submits the order, without a further prompt unless there is
+  something in the cart already. Note: this places a paid order. It never orders a second time
+  for the same day.
 
 • Personal ratings
   Thumbs up / neutral / "not again" on every menu, in the product lists and in the order
