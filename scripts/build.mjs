@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /*
- * Packs extension/ into dist/better-hofmann-menuelounge-extension-v<version>.zip, the
- * file to upload to the Chrome Web Store (manifest.json at the top level).
+ * Packs extension/ into dist/better-hofmann-menuelounge-extension-v<version>.zip, with
+ * manifest.json at the top level. This is the file to install by hand. The Chrome Web Store
+ * gets it without the key in the manifest, see publish-chrome-web-store.mjs.
  *
  * No dependencies (the ZIP writer is scripts/lib/zip.mjs). Entries are sorted
  * and carry a fixed timestamp, so the same source always produces the same

@@ -72,22 +72,6 @@ describe('credential vault', () => {
     assert.equal(await setUp().vault.load(), null);
   });
 
-  test('migrates plain-text credentials of earlier versions', async () => {
-    const { vault, data } = setUp({ user: USER, pass: PASS, credsConsent: 'granted' });
-    assert.deepEqual(plain(await vault.load()), { user: USER, pass: PASS });
-    assert.equal(data.user, undefined);
-    assert.equal(data.pass, undefined);
-    assert.ok(data.credsEnc);
-    assert.ok(!JSON.stringify(data).includes(PASS));
-  });
-
-  test('drops an unusable plain-text leftover', async () => {
-    const { vault, data } = setUp({ user: USER });
-    assert.equal(await vault.migrateLegacy(), false);
-    assert.equal(data.user, undefined);
-    assert.equal(data.credsEnc, undefined);
-  });
-
   test('starts over when the key is gone', async () => {
     const { vault, data, indexedDB } = setUp();
     await vault.save(USER, PASS);

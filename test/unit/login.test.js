@@ -85,15 +85,6 @@ describe('away from the login page', () => {
     assert.deepEqual(second.navigations, [], 'no redirect loop when the login did not work');
   });
 
-  test('also with credentials an earlier version stored as plain text', async () => {
-    const view = await openPage({
-      html: homePage({ loggedIn: false }),
-      url: URLS.home,
-      storage: { user: CREDENTIALS.user, pass: CREDENTIALS.pass },
-    });
-    assert.deepEqual(view.navigations, [URLS.login]);
-  });
-
   test('signed out without stored credentials: stays put', async () => {
     const view = await openPage({ html: homePage({ loggedIn: false }), url: URLS.home });
     assert.deepEqual(view.navigations, []);

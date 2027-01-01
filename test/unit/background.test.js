@@ -60,42 +60,12 @@ describe('service worker set-up', () => {
     assert.equal(chrome.alarms.created.get('bhml-check'), before);
   });
 
-  test('on install: fills in defaults without touching existing settings', async () => {
-    const { chrome, data } = await setUp({ notifyAfter: '10:15' });
+  test('the defaults apply without being stored', async () => {
+    const { BHML, chrome, data } = await setUp();
     chrome.runtime.onInstalled.emit({ reason: 'install' });
     await tick();
-    assert.equal(data.notifyAfter, '10:15');
-    assert.equal(data.enabled, true);
-    assert.equal(data.snoozeMin, 30);
-    assert.equal(data.fallbackDeadline, '12:30');
-    assert.deepEqual(data.reminderDays, [1, 2, 3, 4, 5]);
-  });
-
-  test('on update: keeps the weekdays the user chose', async () => {
-    const { chrome, data } = await setUp({ reminderDays: [2, 4, 6] });
-    chrome.runtime.onInstalled.emit({ reason: 'update' });
-    await tick();
-    assert.deepEqual(data.reminderDays, [2, 4, 6]);
-  });
-
-  test('on update: encrypts plain-text credentials and drops obsolete keys', async () => {
-    const { chrome, data } = await setUp({
-      user: 'test.nutzer@example.com',
-      pass: 'geheim-123',
-      credsConsent: 'granted',
-      doneDate: '2026-12-01',
-      lastNotifPersistent: true,
-      ratings: { '000000000000040001': { r: 'good', name: 'Linsen-Dal mit Reis' } },
-    });
-    chrome.runtime.onInstalled.emit({ reason: 'update' });
-    await tick();
-    assert.equal(data.user, undefined);
-    assert.equal(data.pass, undefined);
-    assert.equal(data.doneDate, undefined);
-    assert.equal(data.lastNotifPersistent, undefined);
-    assert.ok(data.credsEnc, 'credentials are kept, encrypted');
-    assert.ok(!JSON.stringify(data).includes('geheim-123'));
-    assert.equal(data.ratings['000000000000040001'].r, 'good', 'ratings are untouched');
+    assert.deepEqual(data, {});
+    assert.deepEqual(plain(BHML.data.currentSettings(data)), plain(BHML.DEFAULTS));
   });
 
   test('its alarm, and only its alarm, runs a check', async () => {
@@ -111,7 +81,7 @@ describe('service worker set-up', () => {
 
 describe('messages', () => {
   test('a manual check answers with its outcome', async () => {
-    const { send } = await setUp({ enabled: false });
+    const { send } = await setUp({ reminderEnabled: false });
     assert.deepEqual(await send({ type: 'reminder:check' }, POPUP), {
       ok: true,
       result: 'disabled',

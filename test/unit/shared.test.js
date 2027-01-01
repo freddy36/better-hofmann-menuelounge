@@ -311,16 +311,7 @@ describe('languages', () => {
     return { shared, calls };
   };
 
-  test('a path tells the language of the site', () => {
-    const { shared } = loadShared();
-    assert.equal(shared.languageOfPath('/en_DE/cart'), 'en');
-    assert.equal(shared.languageOfPath('/de_DE/'), 'de');
-    assert.equal(shared.languageOfPath('/en'), 'en');
-    assert.equal(shared.languageOfPath('/entries'), null);
-    assert.equal(shared.languageOfPath('/'), null);
-  });
-
-  test("so does one of the site's language codes", () => {
+  test("the site's language codes", () => {
     const { shared } = loadShared();
     assert.deepEqual(['de_DE', 'en_DE', 'en', 'de-DE'].map(shared.languageOf), [
       ...['de', 'en', 'en', 'de'],

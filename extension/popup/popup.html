@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>better Hofmann MenueLounge</title>
+    <link rel="stylesheet" href="../page.css" />
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
@@ -17,7 +18,7 @@
 
         <label class="toggle">
           <span data-i18n="popupEnabled"></span>
-          <input type="checkbox" id="enabled" />
+          <input type="checkbox" id="reminderEnabled" />
         </label>
 
         <fieldset class="days">
@@ -50,14 +51,27 @@
         ></button>
       </section>
 
-      <section aria-labelledby="credentials-heading">
-        <h2 id="credentials-heading" data-i18n="popupCredentialsHeading"></h2>
-        <p class="hint">
-          <span data-i18n="popupCredentialsStatus"></span>
-          <strong id="credentialsState">–</strong>
-        </p>
-        <button type="button" id="forget" class="light" data-i18n="popupForget"></button>
-      </section>
+      <div>
+        <section aria-labelledby="sync-heading">
+          <h2 id="sync-heading" data-i18n="popupSyncHeading"></h2>
+          <label class="toggle">
+            <span data-i18n="popupSync"></span>
+            <input type="checkbox" id="syncEnabled" aria-describedby="syncHint" />
+          </label>
+          <p class="hint" id="syncHint" data-i18n="popupSyncHint"></p>
+          <p class="hint error" id="syncError" hidden></p>
+          <button type="button" id="backup" class="light" data-i18n="popupBackup"></button>
+        </section>
+
+        <section aria-labelledby="credentials-heading">
+          <h2 id="credentials-heading" data-i18n="popupCredentialsHeading"></h2>
+          <p class="hint">
+            <span data-i18n="popupCredentialsStatus"></span>
+            <strong id="credentialsState">–</strong>
+          </p>
+          <button type="button" id="forget" class="light" data-i18n="popupForget"></button>
+        </section>
+      </div>
 
       <p id="status" class="status" role="status" aria-live="polite"></p>
     </main>
@@ -65,6 +79,8 @@
     <footer><span id="version"></span></footer>
 
     <script src="../shared.js"></script>
+    <script src="../data.js"></script>
+    <script src="../page.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

@@ -23,6 +23,7 @@ import {
   confirmationPage,
   errorPage,
   homePage,
+  inEnglish,
   isoDate,
   loginPage,
   orderDetailsPopup,
@@ -104,7 +105,7 @@ export const startMockSite = async () => {
     const url = new URL(request.url, 'https://menuelounge.com');
     const method = request.method;
     state.requests.push(`${method} ${url.pathname}`);
-    // The English paths serve the same pages; only the extension's own texts differ.
+    const translate = url.pathname.startsWith('/en_DE') ? inEnglish : (text) => text;
     const path = url.pathname
       .replace(/^\/en_DE(?=\/|$)/, '/de_DE')
       .replace('/Business-Catering/', '/Betriebsverpflegung/');
@@ -115,9 +116,10 @@ export const startMockSite = async () => {
         'Cache-Control': 'no-store',
         ...headers,
       });
-      response.end(body);
+      response.end(translate(body));
     };
-    const redirect = (location, headers = {}) => send(302, '', { Location: location, ...headers });
+    const redirect = (location, headers = {}) =>
+      send(302, '', { Location: translate(location), ...headers });
     const signedIn = loggedIn(request);
 
     // ---- static bits -----------------------------------------------------------------

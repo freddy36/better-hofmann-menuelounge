@@ -1,6 +1,6 @@
 name: Check and package
 
-# The shared part of CI and Release: runs every check, builds the store package
+# The shared part of CI and Release: runs every check, builds the package
 # and tests exactly that package in Chrome. The result is the artifact "package"
 # (the zip, plus the release notes taken from CHANGELOG.md).
 #
@@ -66,7 +66,7 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Build the store package
+      - name: Build the package
         run: npm run build
 
       # Branded Chrome no longer loads unpacked extensions from the command line,

@@ -9,6 +9,7 @@ import {
   catalogPage,
   errorPage,
   homePage,
+  inEnglish,
   loginPage,
   orderDetailsPopup,
   orderEntry,
@@ -25,8 +26,14 @@ const URLS = {
   catalog: `${SITE}/de_DE/Betriebsverpflegung/c/10000`,
   orders: `${SITE}/de_DE/my-account/orders`,
 };
+const ENGLISH_URLS = {
+  catalog: `${SITE}/en_DE/Business-Catering/c/10000`,
+  orders: `${SITE}/en_DE/my-account/orders`,
+  product: `${SITE}/en_DE/x/p/000000000000040001`,
+};
 const ORDERS_PATH = '/de_DE/my-account/orders';
-const [dal, nudeln, suppe, taler] = PRODUCTS;
+const [dal, nudeln, suppe, taler, lauch] = PRODUCTS;
+const RATING = { good: 1, neutral: 0, bad: -1 };
 
 const TODAY = new Date();
 const YESTERDAY = new Date(Date.now() - 24 * 3600 * 1000);
@@ -34,9 +41,12 @@ const order = (product, pickup, orderNumber = '100001') =>
   orderEntry({ product, pickup, orderNumber });
 
 const widgetFor = (view, code) => view.$$('.bhml-rate').find((w) => w.dataset.code === code);
-const rateButton = (widget, value) => widget.querySelector(`[data-value="${value}"]`);
+const rateButton = (widget, name) => widget.querySelector(`[data-rating="${RATING[name]}"]`);
+/** The names of the ratings whose buttons are pressed. */
 const pressed = (widget) =>
-  [...widget.querySelectorAll('[aria-pressed="true"]')].map((button) => button.dataset.value);
+  Object.keys(RATING).filter(
+    (name) => rateButton(widget, name).getAttribute('aria-pressed') === 'true',
+  );
 
 const SAVE_DELAY = 320; // > the scripts' own 250 ms write delay
 
@@ -48,7 +58,7 @@ describe('ratings on product tiles', () => {
     for (const product of PRODUCTS) {
       const widget = widgetFor(view, product.code);
       assert.ok(widget, product.name);
-      assert.equal(widget.dataset.name, product.name);
+      assert.deepEqual({ ...widget.dataset }, { code: product.code }, 'its ID, not its name');
       assert.equal(widget.querySelectorAll('button.bhml-rate__btn').length, 3);
     }
 
@@ -84,20 +94,28 @@ describe('ratings on product tiles', () => {
     view.click(rateButton(widget, 'good'));
     await sleep(20);
     assert.deepEqual(pressed(widget), ['good']);
-    assert.deepEqual(view.data.ratings, { [dal.code]: { r: 'good', name: dal.name } });
+    const [, time] = view.data.ratings[dal.code];
+    assert.deepEqual(view.data.ratings, { [dal.code]: [RATING.good, time] });
+    assert.ok(Math.abs(time - Date.now() / 1000) < 10, 'with the time of the click, in seconds');
     assert.equal(tile.classList.contains('bhml-tile--disliked'), false);
 
     view.click(rateButton(widget, 'bad'));
     await sleep(20);
     assert.deepEqual(pressed(widget), ['bad']);
-    assert.equal(view.data.ratings[dal.code].r, 'bad');
+    assert.equal(view.data.ratings[dal.code][0], RATING.bad);
     assert.equal(tile.classList.contains('bhml-tile--disliked'), true);
 
     view.click(rateButton(widget, 'bad'));
     await sleep(20);
     assert.deepEqual(pressed(widget), []);
-    assert.deepEqual(view.data.ratings, {});
+    // Other browsers have to hear of it, so the removal is remembered.
+    assert.equal(view.data.ratings[dal.code][0], null);
+    assert.ok(view.data.ratings[dal.code][1] > time);
     assert.equal(tile.classList.contains('bhml-tile--disliked'), false);
+
+    view.click(rateButton(widget, 'neutral'));
+    await sleep(20);
+    assert.deepEqual(pressed(widget), ['neutral'], 'and it can be rated again');
   });
 
   test('a click on the control does not reach the tile', async () => {
@@ -110,7 +128,7 @@ describe('ratings on product tiles', () => {
   });
 
   test('stored ratings are shown on load', async () => {
-    const storage = { ratings: { [suppe.code]: { r: 'bad', name: suppe.name } } };
+    const storage = { ratings: { [suppe.code]: [RATING.bad, 5] } };
     const view = await openPage({ html: catalogPage(), url: URLS.catalog, storage });
     const widget = widgetFor(view, suppe.code);
     assert.deepEqual(pressed(widget), ['bad']);
@@ -118,27 +136,25 @@ describe('ratings on product tiles', () => {
     assert.deepEqual(pressed(widgetFor(view, dal.code)), []);
   });
 
-  test('a rating saved under the product name moves to the product ID', async () => {
-    const storage = { ratings: { 'linsen-dal mit reis': { r: 'good', name: dal.name } } };
-    const view = await openPage({ html: catalogPage(), url: URLS.catalog, storage });
-    assert.deepEqual(pressed(widgetFor(view, dal.code)), ['good']);
-    await sleep(SAVE_DELAY);
-    assert.deepEqual(view.data.ratings, { [dal.code]: { r: 'good', name: dal.name } });
-  });
-
   test('remembers which product ID belongs to which name', async () => {
     const view = await openPage({ html: catalogPage(), url: URLS.catalog });
     await sleep(SAVE_DELAY);
-    assert.equal(view.data.nameToId['linsen-dal mit reis'], dal.code);
-    assert.equal(view.data.nameToId["nudelpfanne 'gartenart' - mit kräutern"], nudeln.code);
-    assert.equal(Object.keys(view.data.nameToId).length, PRODUCTS.length);
+    assert.deepEqual(view.data.productIds, {
+      de: {
+        'linsen-dal mit reis': dal.code,
+        "nudelpfanne 'gartenart' - mit kräutern": nudeln.code,
+        kartoffelsuppe: suppe.code,
+        'mehrkorn-gemüsetaler': taler.code,
+        'käse & lauch suppe': lauch.code,
+      },
+    });
   });
 
   test("ratings from another tab are neither lost nor overwritten by this tab's copy", async () => {
     const view = await openPage({ html: catalogPage(), url: URLS.catalog });
     // Another tab rates a product after this tab has loaded its copy.
     await view.chromeMock.chrome.storage.local.set({
-      ratings: { [nudeln.code]: { r: 'bad', name: nudeln.name } },
+      ratings: { [nudeln.code]: [RATING.bad, 5] },
     });
     assert.deepEqual(pressed(widgetFor(view, nudeln.code)), ['bad'], 'this tab repaints');
 
@@ -157,7 +173,7 @@ describe('ratings on product tiles', () => {
     view.click(rateButton(widgetFor(view, odd[0].code), 'good'));
     await sleep(SAVE_DELAY);
     assert.deepEqual(Object.keys(view.data.ratings), [odd[0].code]);
-    assert.equal(view.data.nameToId.constructor, odd[0].code);
+    assert.equal(view.data.productIds.de.constructor, odd[0].code);
   });
 });
 
@@ -196,7 +212,7 @@ describe('ratings in the order history', () => {
       html: ordersPage({ orders: history, rendered: true }),
       url: URLS.orders,
       fetch,
-      storage: { nameToId: { 'linsen-dal mit reis': dal.code } },
+      storage: { productIds: { de: { 'linsen-dal mit reis': dal.code } } },
     });
     await sleep(600);
     // Only the unknown one is fetched; the history spells it without the quotes.
@@ -208,8 +224,13 @@ describe('ratings in the order history', () => {
       view.$$('.bhml-rate').map((widget) => widget.dataset.code),
       [dal.code, nudeln.code],
     );
-    assert.equal(view.data.nameToId['nudelpfanne gartenart - mit kräutern'], nudeln.code);
-    assert.equal(view.data.nameToId["nudelpfanne 'gartenart' - mit kräutern"], nudeln.code);
+    assert.deepEqual(view.data.productIds, {
+      de: {
+        'linsen-dal mit reis': dal.code,
+        'nudelpfanne gartenart - mit kräutern': nudeln.code,
+        "nudelpfanne 'gartenart' - mit kräutern": nudeln.code,
+      },
+    });
   });
 
   test('a rating given here shows up on the catalog tile of the same product', async () => {
@@ -232,7 +253,7 @@ describe('ratings in the order history', () => {
     assert.deepEqual(pressed(widgetFor(catalog, nudeln.code)), ['bad']);
   });
 
-  test('a rating given before the ID is known is kept and moved to the ID', async () => {
+  test('a dish can be rated as soon as its product ID is known, and not before', async () => {
     let release;
     const gate = new Promise((resolve) => (release = resolve));
     const { fetch } = fakeFetch({
@@ -245,18 +266,77 @@ describe('ratings in the order history', () => {
       html: ordersPage({ orders: [order(nudeln, YESTERDAY, '100002')], rendered: true }),
       url: URLS.orders,
       fetch,
+      storage: { ratings: { [nudeln.code]: [RATING.bad, 5] } },
     });
     const widget = view.$('.bhml-rate');
+    const buttons = [...widget.querySelectorAll('button')];
     assert.equal(widget.dataset.code, '');
-    view.click(rateButton(widget, 'good'));
-    await sleep(20);
-    assert.deepEqual(Object.keys(view.data.ratings), ['nudelpfanne gartenart - mit kräutern']);
+    assert.ok(buttons.every((button) => button.disabled));
+    assert.match(buttons[0].title, /Produkt-ID ist nicht bekannt/);
+    assert.deepEqual(pressed(widget), []);
 
     release();
-    await sleep(600);
+    await sleep(100);
     assert.equal(widget.dataset.code, nudeln.code);
+    assert.ok(buttons.every((button) => !button.disabled));
+    assert.equal(buttons[0].title, 'Gut');
+    assert.deepEqual(pressed(widget), ['bad'], 'and shows the rating it has');
+    view.click(rateButton(widget, 'good'));
+    await sleep(20);
     assert.deepEqual(pressed(widget), ['good']);
     assert.deepEqual(Object.keys(view.data.ratings), [nudeln.code]);
+  });
+
+  test('finds the dish among several in one order, even if it is spelled differently', async () => {
+    const both = orderDetailsPopup(dal) + orderDetailsPopup(nudeln);
+    const { fetch } = fakeFetch({ '/searchOrderPopup/100002': both });
+    const view = await openPage({
+      html: ordersPage({ orders: [order(nudeln, YESTERDAY, '100002')], rendered: true }),
+      url: URLS.orders,
+      fetch,
+    });
+    await sleep(100);
+    assert.equal(view.$('.bhml-rate').dataset.code, nudeln.code);
+  });
+
+  test('leaves a dish alone if the details do not say which product it is', async () => {
+    const others = orderDetailsPopup(dal) + orderDetailsPopup(taler);
+    for (const answer of ['<p>no links</p>', others]) {
+      const { fetch, calls } = fakeFetch({ '/searchOrderPopup/100002': answer });
+      const view = await openPage({
+        html: ordersPage({ orders: [order(nudeln, YESTERDAY, '100002')], rendered: true }),
+        url: URLS.orders,
+        fetch,
+      });
+      await sleep(700);
+      const widget = view.$('.bhml-rate');
+      assert.equal(widget.dataset.code, '');
+      view.click(rateButton(widget, 'good'));
+      assert.equal(view.data.ratings, undefined);
+      assert.equal(calls.length, 1, 'asking again would not help');
+      assert.deepEqual(view.errors, []);
+    }
+  });
+
+  test('asks up to three times when the details cannot be loaded', async () => {
+    for (const [failures, code] of [
+      [2, nudeln.code],
+      [9, ''],
+    ]) {
+      let count = 0;
+      const { fetch, calls } = fakeFetch({
+        '/searchOrderPopup/100002': () =>
+          ++count <= failures ? { status: 503 } : orderDetailsPopup(nudeln),
+      });
+      const view = await openPage({
+        html: ordersPage({ orders: [order(nudeln, YESTERDAY, '100002')], rendered: true }),
+        url: URLS.orders,
+        fetch,
+      });
+      await sleep(1200);
+      assert.equal(calls.length, 3);
+      assert.equal(view.$('.bhml-rate').dataset.code, code);
+    }
   });
 
   test('never follows a details link to another origin', async () => {
@@ -288,6 +368,108 @@ describe('ratings in the order history', () => {
     const html = page({ body: ordersPage({ orders: history, rendered: true }) });
     const view = await openPage({ html, url: URLS.home });
     assert.equal(view.$$('.bhml-rate').length, 0);
+  });
+});
+
+describe('names of dishes', () => {
+  const history = [order(dal, TODAY, '100001'), order(nudeln, YESTERDAY, '100002')];
+  const openOrders = (english, options) => {
+    const local = english ? inEnglish : (html) => html;
+    return openPage({
+      html: local(ordersPage({ orders: history, rendered: true })),
+      url: english ? ENGLISH_URLS.orders : URLS.orders,
+      ...fakeFetch({
+        // The popups are parts of a page, without an <html> tag of their own.
+        '/de_DE/my-account/orders/searchOrderPopup/100001': orderDetailsPopup(dal),
+        '/de_DE/my-account/orders/searchOrderPopup/100002': orderDetailsPopup(nudeln),
+        '/en_DE/my-account/orders/searchOrderPopup/100001': inEnglish(orderDetailsPopup(dal)),
+        '/en_DE/my-account/orders/searchOrderPopup/100002': inEnglish(orderDetailsPopup(nudeln)),
+      }),
+      ...options,
+    });
+  };
+  const codes = (view) => view.$$('.bhml-rate').map((widget) => widget.dataset.code);
+
+  test('are kept separately for each language of the site', async () => {
+    const german = await openPage({ html: catalogPage(), url: URLS.catalog });
+    await sleep(SAVE_DELAY);
+    const { chromeMock } = german;
+    await openPage({ html: inEnglish(catalogPage()), url: ENGLISH_URLS.catalog, chromeMock });
+    await sleep(SAVE_DELAY);
+    assert.deepEqual(german.data.productIds, {
+      de: {
+        'linsen-dal mit reis': dal.code,
+        "nudelpfanne 'gartenart' - mit kräutern": nudeln.code,
+        kartoffelsuppe: suppe.code,
+        'mehrkorn-gemüsetaler': taler.code,
+        'käse & lauch suppe': lauch.code,
+      },
+      en: {
+        'lentil dal with rice': dal.code,
+        "pasta pan 'garden style' - with herbs": nudeln.code,
+        'potato soup': suppe.code,
+        'multigrain vegetable patties': taler.code,
+        'cheese & leek soup': lauch.code,
+      },
+    });
+  });
+
+  test('the order history only uses the table of its own language', async () => {
+    const name = 'lentil dal with rice';
+    const other = { de: { [name]: taler.code }, en: { 'linsen-dal mit reis': taler.code } };
+    for (const english of [false, true]) {
+      const view = await openOrders(english, { storage: { productIds: other } });
+      await sleep(900);
+      assert.deepEqual(codes(view), [dal.code, nudeln.code]);
+      const { de, en } = view.data.productIds;
+      const [own, untouched] = english ? [en, de] : [de, en];
+      assert.equal(own[english ? name : 'linsen-dal mit reis'], dal.code);
+      assert.deepEqual(untouched, other[english ? 'de' : 'en']);
+    }
+  });
+
+  test('a control gets its ID as soon as another tab knows the name', async () => {
+    const view = await openPage({
+      html: ordersPage({ orders: [order(nudeln, YESTERDAY, '100002')], rendered: true }),
+      url: URLS.orders,
+      fetch: () => new Promise(() => {}), // the details never arrive in this tab
+      storage: { ratings: { [nudeln.code]: [RATING.bad, 5] } },
+    });
+    const { local } = view.chromeMock.chrome.storage;
+    const table = { 'nudelpfanne gartenart - mit kräutern': nudeln.code };
+    await local.set({ productIds: { en: table } });
+    await sleep(20);
+    assert.equal(view.$('.bhml-rate').dataset.code, '', 'the table of the other language');
+    await local.set({ productIds: { en: table, de: table } });
+    await sleep(20);
+    assert.equal(view.$('.bhml-rate').dataset.code, nudeln.code);
+    assert.deepEqual(pressed(view.$('.bhml-rate')), ['bad']);
+  });
+
+  test('a rating counts in both languages', async () => {
+    const german = await openOrders(false);
+    await sleep(900);
+    german.click(rateButton(widgetFor(german, nudeln.code), 'good'));
+    await sleep(20);
+    const english = await openOrders(true, { chromeMock: german.chromeMock });
+    await sleep(900);
+    assert.deepEqual(pressed(widgetFor(english, nudeln.code)), ['good']);
+  });
+
+  test('are stored in those tables only, and not in the controls', async () => {
+    const view = await openOrders(false);
+    await openOrders(true, { chromeMock: view.chromeMock });
+    await sleep(900);
+    view.click(rateButton(widgetFor(view, dal.code), 'bad'));
+    await sleep(SAVE_DELAY);
+
+    const { productIds, ...rest } = view.data;
+    assert.deepEqual(Object.keys(productIds).sort(), ['de', 'en']);
+    assert.deepEqual(Object.keys(rest).sort(), ['ratings', 'siteLanguage']);
+    assert.deepEqual(Object.keys(rest.ratings), [dal.code]);
+    for (const widget of view.$$('.bhml-rate')) {
+      assert.deepEqual(Object.keys({ ...widget.dataset }), ['code']);
+    }
   });
 });
 
@@ -478,18 +660,13 @@ describe('"verfügbare Artikel" shortcut', () => {
 });
 
 describe('on the English site', () => {
-  const EN = {
-    catalog: `${SITE}/en_DE/Business-Catering/c/10000`,
-    product: `${SITE}/en_DE/x/p/${dal.code}`,
-  };
-
   test("speaks English, whatever the browser's language", async () => {
-    const view = await openPage({ html: catalogPage(), url: EN.catalog });
+    const view = await openPage({ html: inEnglish(catalogPage()), url: ENGLISH_URLS.catalog });
     assert.equal(view.$('a.bhml-catalog-btn').textContent, 'Available items');
-    assert.equal(view.$('a.bhml-catalog-btn').href, EN.catalog);
+    assert.equal(view.$('a.bhml-catalog-btn').href, ENGLISH_URLS.catalog);
     assert.equal(view.$('.bhml-order-btn').textContent, 'Order now');
     const widget = widgetFor(view, dal.code);
-    assert.equal(widget.getAttribute('aria-label'), 'Your rating: Linsen-Dal mit Reis');
+    assert.equal(widget.getAttribute('aria-label'), 'Your rating: Lentil dal with rice');
     assert.deepEqual(
       [...widget.querySelectorAll('button')].map((button) => button.title),
       ['Good', 'Neutral', 'Not again'],
@@ -499,24 +676,25 @@ describe('on the English site', () => {
     assert.deepEqual(view.errors, []);
   });
 
-  test('without a language in the address, the footer decides, then the page itself', async () => {
-    const url = `${SITE}/`;
-    const footer = (code) => `<form id="lang-form" action="/_s/language" method="post">
-      <select name="code" id="lang-selector">
-        <option value="de_DE"${code === 'de_DE' ? ' selected' : ''}>Deutsch</option>
-        <option value="en_DE"${code === 'en_DE' ? ' selected' : ''}>English</option>
-      </select></form>`;
-    const languageOf = async (html) => {
-      const view = await openPage({ html, url, storage: { siteLanguage: 'de' } });
-      return [view.data.siteLanguage, view.$('a.bhml-catalog-btn').textContent];
+  test('the language of a page is that of its <html> tag, also where the address has none', async () => {
+    const languageOf = async (html, siteLanguage) => {
+      const view = await openPage({ html, url: `${SITE}/`, storage: { siteLanguage } });
+      return [view.data.siteLanguage, view.$('a.bhml-catalog-btn')?.textContent];
     };
-    const german = homePage(); // <html lang="de">
-    const english = german.replace('<html lang="de">', '<html lang="en_DE">');
+    const german = homePage();
+    assert.match(german, /<html lang="de_DE">/);
+    const english = inEnglish(german);
+    assert.match(english, /<html lang="en_DE">/);
 
-    const withFooter = (html, code) => html.replace('</main>', `</main>${footer(code)}`);
-    assert.deepEqual(await languageOf(withFooter(german, 'en_DE')), ['en', 'Available items']);
-    assert.deepEqual(await languageOf(withFooter(english, 'de_DE')), ['de', 'verfügbare Artikel']);
-    assert.deepEqual(await languageOf(english), ['en', 'Available items']);
+    assert.deepEqual(await languageOf(german, 'en'), ['de', 'verfügbare Artikel']);
+    assert.deepEqual(await languageOf(english, 'de'), ['en', 'Available items']);
+    assert.deepEqual(await languageOf(errorPage(), 'en'), ['en', undefined], 'it does not say');
+  });
+
+  test('stays with the language of the page when Chrome translates it', async () => {
+    const view = await openPage({ html: catalogPage(), url: URLS.catalog });
+    view.document.documentElement.lang = 'en'; // what the translation does
+    assert.equal(view.BHML.ui.sitePaths().cart, '/de_DE/cart');
   });
 
   test('a one-click order stays on the English paths', async () => {
@@ -525,7 +703,11 @@ describe('on the English site', () => {
       '/en_DE/cart': { status: 500, body: errorPage() }, // empty
       '/en_DE/cart/add': { status: 500, body: errorPage() },
     });
-    const view = await openPage({ html: productPage(dal), url: EN.product, fetch });
+    const view = await openPage({
+      html: inEnglish(productPage(dal)),
+      url: ENGLISH_URLS.product,
+      fetch,
+    });
     view.click(view.$('.bhml-order-btn'));
     await sleep(50);
     assert.deepEqual(

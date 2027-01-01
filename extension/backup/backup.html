@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>better Hofmann MenueLounge</title>
+    <link rel="icon" href="../icons/icon32.png" />
+    <link rel="stylesheet" href="../page.css" />
+    <link rel="stylesheet" href="backup.css" />
+  </head>
+  <body>
+    <header>
+      <h1 data-i18n="extName">better Hofmann MenueLounge</h1>
+      <p data-i18n="popupUnofficial"></p>
+    </header>
+
+    <main>
+      <p data-i18n="backupIntro"></p>
+
+      <section aria-labelledby="export-heading">
+        <h2 id="export-heading" data-i18n="backupExportHeading"></h2>
+        <p id="count"></p>
+        <button type="button" id="export" data-i18n="backupExport"></button>
+      </section>
+
+      <section aria-labelledby="import-heading">
+        <h2 id="import-heading" data-i18n="backupImportHeading"></h2>
+        <p data-i18n="backupImportHint"></p>
+        <input type="file" id="file" accept=".json,application/json" hidden />
+        <button type="button" id="import" data-i18n="backupImport"></button>
+      </section>
+
+      <div id="result" role="status" aria-live="polite"></div>
+    </main>
+
+    <footer><span id="version"></span></footer>
+
+    <script src="../shared.js"></script>
+    <script src="../data.js"></script>
+    <script src="../page.js"></script>
+    <script src="file.js"></script>
+    <script src="backup.js"></script>
+  </body>
+</html>

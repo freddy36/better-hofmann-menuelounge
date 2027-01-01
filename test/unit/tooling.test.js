@@ -5,6 +5,7 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -182,6 +183,19 @@ describe('project metadata', () => {
       JSON.parse(read('package.json')).version,
       JSON.parse(read('extension/manifest.json')).version,
     );
+  });
+
+  test('copies installed by hand get the ID of the version in the store', () => {
+    // Chrome makes the ID out of the public key: its hash, with a to p for the hex digits.
+    const { key } = JSON.parse(read('extension/manifest.json'));
+    const hash = createHash('sha256').update(Buffer.from(key, 'base64')).digest('hex');
+    const id = [...hash.slice(0, 32)]
+      .map((digit) => String.fromCharCode('a'.charCodeAt(0) + parseInt(digit, 16)))
+      .join('');
+    const [, inStore] = /chromewebstore\.google\.com\/detail\/[^/]+\/([a-p]{32})/.exec(
+      read('README.md'),
+    );
+    assert.equal(id, inStore);
   });
 
   test('the licence names its holder', () => {

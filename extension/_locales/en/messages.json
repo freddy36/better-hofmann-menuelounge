@@ -115,6 +115,9 @@
     "message": "Your rating: $NAME$",
     "placeholders": { "name": { "content": "$1" } }
   },
+  "ratingUnknownProduct": {
+    "message": "Cannot be rated (yet): the product ID is not known."
+  },
 
   "consentTitle": {
     "message": "better Hofmann MenueLounge (unofficial extension)"
@@ -182,7 +185,7 @@
     "message": "Sign in now"
   },
   "notifyTestMessage": {
-    "message": "Test notification: notifications work. (Unofficial)"
+    "message": "Test notification: notifications work."
   },
 
   "popupUnofficial": {
@@ -266,11 +269,96 @@
   "popupTestSent": {
     "message": "Notification sent. If it does not appear, allow notifications for your browser in the operating system."
   },
+
+  "popupSyncHeading": {
+    "message": "Sync and backup"
+  },
+  "popupSync": {
+    "message": "Sync with my other browsers"
+  },
+  "popupSyncHint": {
+    "message": "Ratings and reminder settings, through your browser account (Chrome: Google, Edge: Microsoft). Sync for extensions must be on there. Login data is never synced."
+  },
+  "popupSyncError": {
+    "message": "The last sync failed: $REASON$",
+    "placeholders": { "reason": { "content": "$1" } }
+  },
+  "popupSyncPaused": {
+    "message": "Sync is paused: another of your browsers has a newer version of the extension. It goes on once this one has been updated."
+  },
+  "popupSyncOn": {
+    "message": "Sync is on."
+  },
+  "popupSyncOff": {
+    "message": "Sync is off. This browser no longer sends or takes over anything."
+  },
+  "popupBackup": {
+    "message": "Export / import …"
+  },
+
   "popupForgotten": {
     "message": "Login data deleted. You will be asked again at your next sign-in."
   },
   "popupForgetFailed": {
     "message": "The login data could not be deleted."
+  },
+
+  "backupTitle": {
+    "message": "Export and import"
+  },
+  "backupIntro": {
+    "message": "The file contains your ratings and reminder settings, but no login data. Keep it as a backup, or import it in another browser."
+  },
+  "backupExportHeading": {
+    "message": "Export"
+  },
+  "backupCount": {
+    "message": "Ratings in this browser: $COUNT$",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "backupExport": {
+    "message": "Save file"
+  },
+  "backupExported": {
+    "message": "Saved as $NAME$.",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "backupImportHeading": {
+    "message": "Import"
+  },
+  "backupImportHint": {
+    "message": "Ratings from the file are added to those you have; none is deleted. If a dish is rated differently here and in the file, the later rating counts. The reminder settings are taken from the file."
+  },
+  "backupImport": {
+    "message": "Choose file …"
+  },
+  "backupAdded": {
+    "message": "Ratings added: $COUNT$",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "backupChanged": {
+    "message": "Ratings changed: $COUNT$",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "backupUnchanged": {
+    "message": "Ratings unchanged: $COUNT$",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "backupUnreadable": {
+    "message": "Unreadable entries (left out): $COUNT$",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "backupSettingsTaken": {
+    "message": "Reminder settings: taken over"
+  },
+  "backupSettingsSame": {
+    "message": "Reminder settings: unchanged"
+  },
+  "backupNotOurs": {
+    "message": "This is not a file exported by this extension. Nothing has been changed."
+  },
+  "backupNewer": {
+    "message": "This file comes from a newer version of the extension. Please update the extension first. Nothing has been changed."
   },
 
   "checkResult_disabled": {

@@ -33,6 +33,8 @@ import { basename, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inflateRawSync } from 'node:zlib';
 
+import { zip as createZip } from './lib/zip.mjs';
+
 export const API_ROOT = 'https://chromewebstore.googleapis.com';
 export const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 export const SCOPE = 'https://www.googleapis.com/auth/chromewebstore';
@@ -184,6 +186,22 @@ export const packageVersion = (zip) => {
     throw new StoreError('manifest.json in the package has no valid "version".');
   }
   return version;
+};
+
+/**
+ * The package as the store takes it. The manifest contains the item's public key, so that copies
+ * installed by hand get the same ID as the version from the store. The store knows the key and
+ * refuses a manifest that has it.
+ * @param {Buffer} zip
+ */
+export const withoutKey = (zip) => {
+  const entries = zipEntries(zip).map(({ name, read }) => ({ name, data: read() }));
+  const manifest = entries.find(({ name }) => name === 'manifest.json');
+  const content = JSON.parse(manifest.data.toString('utf8'));
+  if (!Object.hasOwn(content, 'key')) return zip;
+  delete content.key;
+  manifest.data = Buffer.from(`${JSON.stringify(content, null, 2)}\n`);
+  return createZip(entries);
 };
 
 /** Compares two dotted version numbers the way Chrome does; negative when a < b. */
@@ -486,7 +504,7 @@ export const release = async ({
   }
 
   log(`• Uploading version ${version} (${(zip.length / 1024).toFixed(1)} kB)`);
-  const uploaded = await client.upload(zip);
+  const uploaded = await client.upload(withoutKey(zip));
   if (isInProgress(uploaded.uploadState)) {
     await waitForUpload(client, { sleep, now, log });
   } else if (uploaded.uploadState !== 'SUCCEEDED') {

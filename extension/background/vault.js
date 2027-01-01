@@ -16,7 +16,6 @@ BHML.vault = (() => {
   'use strict';
 
   const K = BHML.KEYS;
-  const LEGACY = BHML.LEGACY_KEYS;
 
   const DB_NAME = 'bhml';
   const STORE = 'keys';
@@ -81,28 +80,13 @@ BHML.vault = (() => {
       [K.credentials]: { v: FORMAT_VERSION, iv: toBase64(iv), data: toBase64(data) },
       [K.credsConsent]: 'granted',
     });
-    await BHML.remove([LEGACY.user, LEGACY.pass]);
   };
 
   /** Deletes the stored credentials and their key; the user is asked again next time. */
   const clear = async () => {
-    await BHML.remove([K.credentials, LEGACY.user, LEGACY.pass]);
+    await BHML.remove(K.credentials);
     await BHML.set({ [K.credsConsent]: 'ask' });
     await withStore('readwrite', (store) => store.delete(KEY_ID)).catch(() => {});
-  };
-
-  /** Re-encrypts credentials that versions ≤ 3.5.4 stored as plain text. */
-  const migrateLegacy = async () => {
-    const legacy = await BHML.get([LEGACY.user, LEGACY.pass]);
-    const user = legacy[LEGACY.user];
-    const pass = legacy[LEGACY.pass];
-    if (user === undefined && pass === undefined) return false;
-    if (typeof user === 'string' && typeof pass === 'string' && user && pass) {
-      await save(user, pass); // also removes the plain-text keys
-      return true;
-    }
-    await BHML.remove([LEGACY.user, LEGACY.pass]); // incomplete pair: unusable
-    return false;
   };
 
   /**
@@ -110,7 +94,6 @@ BHML.vault = (() => {
    * @returns {Promise<{user:string, pass:string} | null>} null when none are stored
    */
   const load = async () => {
-    await migrateLegacy();
     const blob = await BHML.getOne(K.credentials, null);
     if (!blob) return null;
     try {
@@ -130,5 +113,5 @@ BHML.vault = (() => {
     }
   };
 
-  return { save, load, clear, migrateLegacy };
+  return { save, load, clear };
 })();

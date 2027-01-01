@@ -46,20 +46,27 @@
   outline-offset: 2px;
 }
 
+/* The product ID is not known (yet). */
+.bhml-rate .bhml-rate__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .bhml-rate .bhml-rate__btn[aria-pressed='true'] {
   opacity: 1;
   transform: scale(1.15);
 }
 
-.bhml-rate .bhml-rate__btn[aria-pressed='true'][data-value='good'] {
+/* The numbers are those of RATING in data.js: good, neutral, bad. */
+.bhml-rate .bhml-rate__btn[aria-pressed='true'][data-rating='1'] {
   color: #2e7d32;
 }
 
-.bhml-rate .bhml-rate__btn[aria-pressed='true'][data-value='neutral'] {
+.bhml-rate .bhml-rate__btn[aria-pressed='true'][data-rating='0'] {
   color: #f57c00;
 }
 
-.bhml-rate .bhml-rate__btn[aria-pressed='true'][data-value='bad'] {
+.bhml-rate .bhml-rate__btn[aria-pressed='true'][data-rating='-1'] {
   color: #c8102e;
 }
 
