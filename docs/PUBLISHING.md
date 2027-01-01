@@ -242,7 +242,7 @@ Under **Settings → Secrets and variables → Actions**, as _repository_ variab
 | variable | `CWS_PUBLISH_TYPE`               | `STAGED_PUBLISH` to publish by hand after the review        | optional   |
 
 ```sh
-gh variable set CWS_EXTENSION_ID --body "<32 letters>"
+gh variable set CWS_EXTENSION_ID --body "mpipmnkegcflcloghegikkalpeobnbpl"
 gh variable set CWS_PUBLISHER_ID --body "<publisher id>"
 ```
 

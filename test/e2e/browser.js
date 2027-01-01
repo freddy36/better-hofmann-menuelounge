@@ -19,6 +19,20 @@ export const EXTENSION_DIR =
   process.env.BHML_EXTENSION_DIR ?? fileURLToPath(new URL('../../extension', import.meta.url));
 export const SITE = 'https://menuelounge.com';
 
+/**
+ * The tests always run at noon: in a time zone in which it is twelve-something
+ * right now. Reminders depend on the time of day, turn urgent half an hour
+ * before a deadline, and end with the day; so at the real time, the tests would
+ * fail in the last half hour before midnight.
+ *
+ * Node takes the zone from the environment, and so does the Chrome started below
+ * (except on Windows, where it is left alone). "Etc/GMT-3" is three hours AHEAD of UTC.
+ */
+if (process.platform !== 'win32') {
+  const hoursAhead = 12 - new Date().getUTCHours();
+  process.env.TZ = `Etc/GMT${hoursAhead > 0 ? '-' : '+'}${Math.abs(hoursAhead)}`;
+}
+
 const CANDIDATES = [
   process.env.CHROME_PATH,
   process.env.PUPPETEER_EXECUTABLE_PATH,

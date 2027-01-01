@@ -123,6 +123,11 @@ describe('extension in Chrome', { skip }, () => {
   // ---- packaging ----------------------------------------------------------------------------
 
   describe('the package', () => {
+    test('runs in the time zone of these tests (see browser.js)', async () => {
+      const offset = await control.evaluate(() => new Date().getTimezoneOffset());
+      assert.equal(offset, new Date().getTimezoneOffset());
+    });
+
     test('has a localized name and description within the store limits', async () => {
       const manifest = await control.evaluate(() => chrome.runtime.getManifest());
       assert.equal(manifest.name, 'better Hofmann MenueLounge');

@@ -36,7 +36,8 @@ Before your first visit they use the browser's language.
 
 ## Install
 
-**From the Chrome Web Store:** _link to be added once published._
+**From the Chrome Web Store:**
+[better Hofmann MenueLounge](https://chromewebstore.google.com/detail/better-hofmann-menueloung/mpipmnkegcflcloghegikkalpeobnbpl)
 
 **From source (unpacked):**
 
