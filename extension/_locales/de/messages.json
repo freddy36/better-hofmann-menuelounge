@@ -277,7 +277,7 @@
     "message": "Mit meinen anderen Browsern abgleichen"
   },
   "popupSyncHint": {
-    "message": "Bewertungen und Erinnerungseinstellungen, über dein Browser-Konto (Chrome: Google, Edge: Microsoft). Der Abgleich für Erweiterungen muss dort eingeschaltet sein. Zugangsdaten werden nie abgeglichen."
+    "message": "Bewertungen und Erinnerungseinstellungen, über dein Browser-Konto (Chrome: Google, Edge: Microsoft, Firefox: Mozilla). Der Abgleich für Erweiterungen muss dort eingeschaltet sein. Zugangsdaten werden nie abgeglichen."
   },
   "popupSyncError": {
     "message": "Der letzte Abgleich ist fehlgeschlagen: $REASON$",

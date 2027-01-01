@@ -101,6 +101,7 @@
     $('notifyAfter').value = settings[K.notifyAfter];
     $('snoozeMin').value = settings[K.snoozeMin];
     $('fallbackDeadline').value = settings[K.fallbackDeadline];
+    $('snooze').textContent = t('notifyButtonSnooze', settings[K.snoozeMin]);
     filledWith = readForm();
   };
 
@@ -118,6 +119,17 @@
     await BHML.set(changeSettings(stored, edited));
     await showSettings();
     showStatus(t('popupSaved'));
+  };
+
+  // The answers to a reminder. They are only here where its notification has no buttons.
+  const snooze = async () => {
+    const { [K.snoozeMin]: minutes } = currentSettings(await BHML.get(SETTINGS));
+    await BHML.set({ [K.snoozeUntil]: Date.now() + minutes * 60_000 });
+    showStatus(t('checkResult_snoozed'));
+  };
+  const skipToday = async () => {
+    await BHML.set({ [K.skipDate]: BHML.ymd() });
+    showStatus(t('checkResult_skipped'));
   };
 
   const checkNow = async () => {
@@ -154,8 +166,11 @@
   };
 
   /** In a tab of its own: a popup can close as soon as a file dialog opens. */
-  const openBackup = () =>
-    chrome.tabs.create({ url: chrome.runtime.getURL('backup/backup.html'), active: true });
+  const openBackup = async () => {
+    await chrome.tabs.create({ url: chrome.runtime.getURL('backup/backup.html'), active: true });
+    // Firefox would leave the popup open in front of it. (It can also be open in a tab.)
+    if (chrome.extension.getViews({ type: 'popup' }).includes(window)) window.close();
+  };
 
   // ---- login data --------------------------------------------------------------------------
 
@@ -186,6 +201,9 @@
     Object.assign($('snoozeMin'), { min, max });
 
     onClick('save', saveSettings);
+    $('answers').hidden = !BHML.isFirefox();
+    onClick('snooze', snooze);
+    onClick('skip', skipToday);
     onClick('check', checkNow);
     onClick('test', testNotification);
     $('syncEnabled').addEventListener('change', switchSync);

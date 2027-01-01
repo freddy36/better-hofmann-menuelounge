@@ -14,17 +14,16 @@ import { after, afterEach, before, beforeEach, describe, test } from 'node:test'
 import { isDeepStrictEqual } from 'node:util';
 
 import { PRODUCTS } from '../helpers/site.js';
-import { SITE, findChrome, launchWithExtension } from './browser.js';
+import { SITE, launchWithExtension, skipInFirefox } from './browser.js';
 import { startMockSite } from './mock-site.js';
 
 const [dal, nudeln, suppe, taler] = PRODUCTS;
 const CATALOG = `${SITE}/de_DE/Betriebsverpflegung/c/10000`;
 const RATING = { good: 1, neutral: 0, bad: -1 };
-const skip = findChrome() ? false : 'no Chrome found (set CHROME_PATH)';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-describe('sync between two browsers', { skip }, () => {
+describe('sync between two browsers', { skip: skipInFirefox }, () => {
   let site;
   let dir;
   let running;

@@ -1,13 +1,15 @@
 /*
  * Launches Chrome with the unpacked extension loaded and menuelounge.com mapped
- * to the local mock site.
+ * to the local mock site. If the extension is the package for Firefox, launches
+ * Firefox instead.
  *
  * Needs a Chrome that still honours --load-extension: "Chrome for Testing" or
  * Chromium (branded Chrome 137+ ignores the flag). Point CHROME_PATH at it, or
- * install one with `npx @puppeteer/browsers install chrome@stable`.
+ * install one with `npx @puppeteer/browsers install chrome@stable`. Firefox is
+ * found through FIREFOX_PATH.
  */
 
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +20,11 @@ import puppeteer from 'puppeteer-core';
 export const EXTENSION_DIR =
   process.env.BHML_EXTENSION_DIR ?? fileURLToPath(new URL('../../extension', import.meta.url));
 export const SITE = 'https://menuelounge.com';
+
+const { browser_specific_settings: forFirefox } = JSON.parse(
+  readFileSync(join(EXTENSION_DIR, 'manifest.json'), 'utf8'),
+);
+export const IS_FIREFOX = forFirefox !== undefined;
 
 /**
  * The tests always run at noon: in a time zone in which it is twelve-something
@@ -33,15 +40,88 @@ if (process.platform !== 'win32') {
   process.env.TZ = `Etc/GMT${hoursAhead > 0 ? '-' : '+'}${Math.abs(hoursAhead)}`;
 }
 
-const CANDIDATES = [
-  process.env.CHROME_PATH,
-  process.env.PUPPETEER_EXECUTABLE_PATH,
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser',
-];
+const CANDIDATES = IS_FIREFOX
+  ? [process.env.FIREFOX_PATH, '/usr/bin/firefox']
+  : [
+      process.env.CHROME_PATH,
+      process.env.PUPPETEER_EXECUTABLE_PATH,
+      '/usr/bin/google-chrome',
+      '/usr/bin/chromium',
+      '/usr/bin/chromium-browser',
+    ];
 
-export const findChrome = () => CANDIDATES.find((path) => path && existsSync(path)) ?? null;
+export const findBrowser = () => CANDIDATES.find((path) => path && existsSync(path)) ?? null;
+/** Why no test can run here, or false. */
+export const skip = findBrowser() ? false : 'no browser found (set CHROME_PATH or FIREFOX_PATH)';
+export const skipInFirefox = skip || (IS_FIREFOX && 'only possible with Chrome');
+
+const launchFirefox = async (sitePort, downloads) => {
+  const host = '11111111-1111-4111-8111-111111111111'; // else every installation gets another one
+  const browser = await puppeteer.launch({
+    browser: 'firefox',
+    executablePath: findBrowser(),
+    headless: true,
+    acceptInsecureCerts: true,
+    defaultViewport: { width: 1366, height: 900 },
+    protocolTimeout: 30000,
+    // Otherwise, the tests are not allowed to open the extension's pages.
+    env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1' },
+    extraPrefsFirefox: {
+      'extensions.webextensions.uuids': JSON.stringify({ [forFirefox.gecko.id]: host }),
+      // Every address leads to the mock site, which only listens to its own name.
+      'network.proxy.type': 0,
+      'network.dns.forceResolve': '127.0.0.1',
+      'network.socket.forcePort': `443=${sitePort}`,
+      'alerts.useSystemBackend': false, // a CI machine has nothing to show notifications with
+      'browser.download.folderList': 2, // the folder in the next line
+      'browser.download.dir': downloads,
+    },
+  });
+  await browser.installExtension(EXTENSION_DIR);
+
+  /** Two things that Puppeteer cannot do with the extension's pages in Firefox. */
+  const adapt = (page) =>
+    Object.assign(page, {
+      // Firefox does not tell it that they have loaded.
+      goto: async (url, options) => {
+        if (!url.startsWith('moz-extension:')) return page.mainFrame().goto(url, options);
+        await page.mainFrame().goto(url, { waitUntil: [] });
+        return page.waitForFunction(() => document.readyState === 'complete');
+      },
+      // They do not let Puppeteer's own version of this run (CSP).
+      waitForFunction: async (condition, options, ...args) => {
+        for (const start = Date.now(); Date.now() - start < 30000;) {
+          const handle = await page.evaluateHandle(condition, ...args).catch(() => null);
+          if (await handle?.evaluate((value) => Boolean(value))) return handle;
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        throw new Error(`waited in vain for ${condition}`);
+      },
+    });
+  const [pages, newPage] = [browser.pages.bind(browser), browser.newPage.bind(browser)];
+  const [firstPage] = await pages();
+  browser.pages = async () => (await pages()).map(adapt);
+  browser.newPage = async () => {
+    for (let attempt = 1; ; attempt++) {
+      // A notification is a window, too. If it is in front, there is no place for a new tab.
+      await firstPage.bringToFront();
+      try {
+        return adapt(await newPage());
+      } catch (error) {
+        if (attempt === 5) throw error;
+      }
+    }
+  };
+  return {
+    browser,
+    popupUrl: `moz-extension://${host}/popup/popup.html`,
+    downloads,
+    close: async () => {
+      await browser.close();
+      rmSync(downloads, { recursive: true, force: true });
+    },
+  };
+};
 
 /**
  * @param {number} sitePort port of the mock site
@@ -58,8 +138,9 @@ export const launchWithExtension = async (
   sitePort,
   { language = 'de_DE', dir = EXTENSION_DIR, profile: keptProfile, account } = {},
 ) => {
-  const executablePath = findChrome();
-  if (!executablePath) throw new Error('No Chrome found; set CHROME_PATH.');
+  const downloads = mkdtempSync(join(tmpdir(), 'bhml-downloads-'));
+  if (IS_FIREFOX) return launchFirefox(sitePort, downloads);
+  const executablePath = findBrowser();
   const profile = keptProfile ?? mkdtempSync(join(tmpdir(), 'bhml-profile-'));
 
   const browser = await puppeteer.launch({
@@ -89,14 +170,16 @@ export const launchWithExtension = async (
     (target) => target.type() === 'service_worker' && target.url().endsWith('/background.js'),
     { timeout: 15000 },
   );
-  const extensionId = new URL(workerTarget.url()).host;
+  const session = await browser.target().createCDPSession();
+  await session.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
 
   return {
     browser,
-    extensionId,
-    popupUrl: `chrome-extension://${extensionId}/popup/popup.html`,
+    popupUrl: new URL('/popup/popup.html', workerTarget.url()).href,
+    downloads,
     close: async () => {
       await browser.close();
+      rmSync(downloads, { recursive: true, force: true });
       if (!keptProfile) rmSync(profile, { recursive: true, force: true });
     },
   };

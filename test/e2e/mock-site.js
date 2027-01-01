@@ -102,6 +102,8 @@ export const startMockSite = async () => {
   };
 
   const handle = async (request, response) => {
+    // The Firefox of the tests comes here with everything, also with its own business.
+    if (request.headers.host !== 'menuelounge.com') return response.writeHead(404).end();
     const url = new URL(request.url, 'https://menuelounge.com');
     const method = request.method;
     state.requests.push(`${method} ${url.pathname}`);

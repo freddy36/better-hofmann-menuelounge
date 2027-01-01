@@ -249,6 +249,9 @@ globalThis.BHML = (() => {
     return Object.hasOwn(items, key) ? items[key] : fallback;
   };
 
+  /** Firefox: its notifications have no buttons and do not stay on screen. */
+  const isFirefox = () => chrome.runtime.getURL('').startsWith('moz-extension:');
+
   // ---- site HTML parsing (no DOM: must also work in the service worker) ------------
 
   /** Protected pages answer with the login form once the session has expired. */
@@ -463,6 +466,7 @@ globalThis.BHML = (() => {
     set,
     remove,
     getOne,
+    isFirefox,
     isLoggedOutHtml,
     decodeHtmlEntities,
     parseOrderHistory,

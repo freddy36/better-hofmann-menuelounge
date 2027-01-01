@@ -1,8 +1,8 @@
 name: Check and package
 
-# The shared part of CI and Release: runs every check, builds the package
-# and tests exactly that package in Chrome. The result is the artifact "package"
-# (the zip, plus the release notes taken from CHANGELOG.md).
+# The shared part of CI and Release: runs every check, builds the packages for
+# Chrome and Firefox and tests exactly these in both browsers. The result is the
+# artifact "package" (the zips, plus the release notes taken from CHANGELOG.md).
 #
 # Nothing in here gets a secret or a write permission.
 
@@ -66,23 +66,34 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Build the package
+      - name: Build the packages
         run: npm run build
 
       # Branded Chrome no longer loads unpacked extensions from the command line,
       # so the end-to-end tests use Chrome for Testing.
-      - name: Install Chrome for Testing
-        id: chrome
+      - name: Install Chrome for Testing and Firefox
+        id: browsers
         run: |
-          path=$(npx --yes @puppeteer/browsers install chrome@stable --path "$RUNNER_TEMP/chrome" --format '{{path}}' | tail -n 1)
-          echo "path=$path" >> "$GITHUB_OUTPUT"
+          for browser in chrome firefox; do
+            path=$(npx --yes @puppeteer/browsers install "$browser@stable" --path "$RUNNER_TEMP/$browser" --format '{{path}}' | tail -n 1)
+            echo "$browser=$path" >> "$GITHUB_OUTPUT"
+          done
 
-      - name: End-to-end tests of the built package
+      - name: End-to-end tests of the package for Chrome
         env:
-          CHROME_PATH: ${{ steps.chrome.outputs.path }}
-          BHML_EXTENSION_DIR: ${{ runner.temp }}/package
+          CHROME_PATH: ${{ steps.browsers.outputs.chrome }}
+          BHML_EXTENSION_DIR: ${{ runner.temp }}/for-chrome
         run: |
-          unzip -q dist/*.zip -d "$BHML_EXTENSION_DIR"
+          unzip -q dist/*-extension-v*.zip -d "$BHML_EXTENSION_DIR"
+          npm run test:e2e
+
+      - name: End-to-end tests of the package for Firefox
+        if: hashFiles('dist/*-firefox-v*.zip') != '' # the tags up to v3.10.0 have none
+        env:
+          FIREFOX_PATH: ${{ steps.browsers.outputs.firefox }}
+          BHML_EXTENSION_DIR: ${{ runner.temp }}/for-firefox
+        run: |
+          unzip -q dist/*-firefox-v*.zip -d "$BHML_EXTENSION_DIR"
           npm run test:e2e
 
       - name: Release notes from the changelog

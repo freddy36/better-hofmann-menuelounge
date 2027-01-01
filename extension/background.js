@@ -11,14 +11,17 @@
  */
 
 'use strict';
-importScripts(
-  'shared.js',
-  'data.js',
-  'background/migrate.js',
-  'background/vault.js',
-  'background/reminder.js',
-  'background/sync.js',
-);
+// In Firefox, this is no service worker, and the manifest lists these files (scripts/build.mjs).
+if (globalThis.importScripts) {
+  importScripts(
+    'shared.js',
+    'data.js',
+    'background/migrate.js',
+    'background/vault.js',
+    'background/reminder.js',
+    'background/sync.js',
+  );
+}
 
 /** The version of this file; scripts/sync-version.mjs keeps it equal to the manifest's. */
 const VERSION = '3.10.0';

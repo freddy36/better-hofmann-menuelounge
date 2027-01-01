@@ -27,11 +27,24 @@ const CART = '/de_DE/cart';
 const ORDERS = '/de_DE/my-account/orders';
 const EMPTY_CART = { status: 500, body: errorPage() };
 
+/** Turns the test double into Firefox, as far as it matters here. */
+const likeFirefox = ({ runtime, notifications }) => {
+  runtime.getURL = (path) => `moz-extension://0a1b2c3d/${path}`;
+  const { create } = notifications;
+  notifications.create = (id, options, callback) => {
+    for (const property of ['buttons', 'requireInteraction']) {
+      if (property in options) throw new Error(`Type error for parameter options (${property})`);
+    }
+    create(id, options, callback);
+  };
+};
+
 /**
- * @param {{storage?: object, cart?: unknown, orders?: object[] | unknown}} [world]
+ * @param {{storage?: object, cart?: unknown, orders?: object[] | unknown, firefox?: boolean}} [world]
  */
-const setUp = ({ storage = {}, cart = EMPTY_CART, orders = [] } = {}) => {
+const setUp = ({ storage = {}, cart = EMPTY_CART, orders = [], firefox = false } = {}) => {
   const mock = createChrome({ storage });
+  if (firefox) likeFirefox(mock.chrome);
   const { fetch, calls } = fakeFetch({
     [CART]: cart,
     '/_locales/en/messages.json': JSON.stringify(TABLES.en),
@@ -472,5 +485,38 @@ describe('language of the notifications', () => {
     await reminder.check(TODAY);
     const shown = notifications.shown.get(reminder.NOTIFICATION.reminder);
     assert.equal(shown.title, 'MenueLounge – noch nicht bestellt');
+  });
+});
+
+describe('reminder in Firefox, whose notifications have no buttons', () => {
+  test('comes without them, and does not insist near the deadline', async () => {
+    for (const [orders, kind] of [
+      [[], 'reminder'],
+      [loginPage(), 'login'],
+    ]) {
+      const { reminder, CHECK, notifications, data, tabs } = setUp({
+        firefox: true,
+        storage: { ignoredDate: '2026-12-23', ignoredCount: 1 },
+        cart: kind === 'login' ? loginPage() : EMPTY_CART,
+        orders,
+      });
+      const result = await reminder.check(at(12, 15)); // the fallback deadline is 12:30
+      assert.equal(result, kind === 'login' ? CHECK.loggedOut : CHECK.reminded);
+      const id = reminder.NOTIFICATION[kind];
+      assert.deepEqual([...notifications.shown.keys()], [id]);
+      assert.deepEqual(Object.keys(notifications.shown.get(id)).sort(), [
+        ...['iconUrl', 'message', 'priority', 'title', 'type'],
+      ]);
+      assert.equal(data.ignoredCount, 2);
+
+      await reminder.onClicked(id);
+      assert.equal(tabs.created.length, 1, 'a click leads to the site, as in Chrome');
+    }
+  });
+
+  test('the test notification works, too', async () => {
+    const { reminder, notifications } = setUp({ firefox: true });
+    assert.equal(await reminder.sendTest(), null);
+    assert.equal(notifications.shown.size, 1);
   });
 });

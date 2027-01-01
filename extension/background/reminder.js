@@ -116,8 +116,11 @@ BHML.reminder = (() => {
       iconUrl: ICON_URL,
       title,
       message,
-      buttons: [{ title: action }, { title: t('notifyButtonSkip') }],
-      requireInteraction: urgent,
+      // Firefox refuses both. There, the buttons are in the popup.
+      ...(!BHML.isFirefox() && {
+        buttons: [{ title: action }, { title: t('notifyButtonSkip') }],
+        requireInteraction: urgent,
+      }),
       priority: urgent ? 2 : 1,
     });
   };
@@ -211,11 +214,12 @@ BHML.reminder = (() => {
 
     /**
      * Shows the notification, and insists once the deadline is near and an
-     * earlier one today has gone unanswered.
+     * earlier one today has gone unanswered (not in Firefox, which cannot).
      * @returns {Promise<boolean>} whether the urgent form was shown
      */
     const notify = async (ask, deadlineMs) => {
-      const urgent = now.getTime() >= deadlineMs - URGENT_WINDOW_MS && ignoredToday >= 1;
+      const isNear = now.getTime() >= deadlineMs - URGENT_WINDOW_MS;
+      const urgent = isNear && ignoredToday >= 1 && !BHML.isFirefox();
       await show(ask, deadlineMs, urgent, setting(K.snoozeMin));
       if (!urgent) await BHML.set({ [K.ignoredCount]: ignoredToday + 1, [K.ignoredDate]: today });
       return urgent;

@@ -551,7 +551,7 @@ describe('one-click order: nothing is ordered unless it is safe', () => {
       '/de_DE/cart/add': { status: 500, body: errorPage() }, // stop here; the rest needs a browser
     });
     assert.equal(posts.length, 1);
-    assert.equal(posts[0].url, '/de_DE/cart/add');
+    assert.equal(posts[0].url, `${SITE}/de_DE/cart/add`);
     assert.deepEqual(Object.fromEntries(new URLSearchParams(posts[0].body)), {
       productCodePost: dal.code,
       qty: '1',
@@ -712,7 +712,7 @@ describe('on the English site', () => {
     await sleep(50);
     assert.deepEqual(
       calls.filter((call) => call.method === 'POST').map((call) => call.url),
-      ['/en_DE/cart/add'],
+      [`${SITE}/en_DE/cart/add`],
     );
     assert.match(view.toasts().join(), /could not be added to the cart/);
   });

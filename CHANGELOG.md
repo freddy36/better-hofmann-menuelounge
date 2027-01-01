@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- **A package for Firefox** (142 or newer), built from the same source. _Snooze_ and _Skip today_
+  are in the popup there, because notifications cannot have buttons in Firefox. Nothing changes
+  in Chrome.
+
 ## 3.10.0 – 2027-01-01
 
 ### Added

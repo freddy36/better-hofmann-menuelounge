@@ -1,8 +1,9 @@
 # Publishing
 
-Two destinations: the source on GitHub, and the packaged extension in the Chrome Web Store.
-The first store submission is done by hand in the dashboard (section 2); after that merging a new
-version into `main` releases everything automatically (section 3).
+Three destinations: the source on GitHub, and the packaged extension in the Chrome Web Store and
+on addons.mozilla.org. The first submission to the Chrome Web Store is done by hand in the
+dashboard (section 2); after that merging a new version into `main` releases everything there
+automatically (section 3). The package for Firefox is uploaded by hand (section 4).
 
 Requirements below were checked against Google's documentation in December 2026; follow the
 links for the current wording.
@@ -281,7 +282,33 @@ in the environment, and `npm run store:publish` uploads `dist/…zip` of the cur
   | `The upload was refused: HTTP 400 …`            | the store's own reason follows, e.g. a version that is not higher than the last |
   | `… already has version X; version Y is older`   | an old tag was released again                                                   |
 
-## 4. Risks to decide on before going public
+## 4. Firefox (addons.mozilla.org)
+
+Firefox only installs extensions that Mozilla has signed, which happens with every upload. The
+build makes the package for it, `dist/better-hofmann-menuelounge-firefox-v<version>.zip`, and every
+GitHub release has it, too.
+[Docs](https://extensionworkshop.com/documentation/publish/submitting-an-add-on/)
+
+- [ ] Sign in to the [Developer Hub](https://addons.mozilla.org/developers/) with a Mozilla account
+      and click **Submit a New Add-on**.
+- [ ] Choose **On this site** to be listed, or **On your own** to get a signed file back that you
+      hand out yourself.
+- [ ] Upload the zip. Mozilla's checker (`npx addons-linter <zip>`) finds no errors or warnings.
+- [ ] Source code: **No**. Nothing in the package is minified, bundled or generated, except for the
+      manifest.
+- [ ] Listing: everything to paste is in [`store/listing-firefox.md`](store/listing-firefox.md).
+      The notes for reviewers point to this repository, so push the source first.
+
+Worth knowing:
+
+- The ID `better-hofmann-menuelounge@kriewitz.eu` (`scripts/lib/firefox-manifest.mjs`) can never
+  change once the first version has been uploaded. Sync depends on it.
+- The manifest says that the extension collects no data (`data_collection_permissions`), because
+  nothing goes to the developer or to third parties. A stored login is only sent to the site it
+  belongs to, and the extension asks before storing it. Mozilla's rules do not mention this case,
+  so a reviewer may see it differently.
+
+## 5. Risks to decide on before going public
 
 These are judgement calls rather than technical gaps.
 

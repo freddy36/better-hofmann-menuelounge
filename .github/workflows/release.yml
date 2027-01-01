@@ -1,7 +1,7 @@
 name: Release
 
 # Every commit on main (a merged pull request or a direct push) runs every check,
-# builds the package and attaches it to a GitHub release:
+# builds the packages for Chrome and Firefox and attaches them to a GitHub release:
 #
 #   - a manifest version that has no release yet becomes release vX.Y.Z and, once
 #     the repository has been given access to the store, is uploaded to the Chrome
@@ -151,4 +151,4 @@ jobs:
           CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
           CWS_ACTION: ${{ inputs.store || vars.CWS_ACTION || 'publish' }}
           CWS_PUBLISH_TYPE: ${{ vars.CWS_PUBLISH_TYPE }}
-        run: node scripts/publish-chrome-web-store.mjs dist/*.zip
+        run: node scripts/publish-chrome-web-store.mjs dist/*-extension-v*.zip

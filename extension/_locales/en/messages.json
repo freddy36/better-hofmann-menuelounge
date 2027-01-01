@@ -277,7 +277,7 @@
     "message": "Sync with my other browsers"
   },
   "popupSyncHint": {
-    "message": "Ratings and reminder settings, through your browser account (Chrome: Google, Edge: Microsoft). Sync for extensions must be on there. Login data is never synced."
+    "message": "Ratings and reminder settings, through your browser account (Chrome: Google, Edge: Microsoft, Firefox: Mozilla). Sync for extensions must be on there. Login data is never synced."
   },
   "popupSyncError": {
     "message": "The last sync failed: $REASON$",
