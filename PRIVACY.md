@@ -40,10 +40,10 @@ Die Erweiterung erfasst keine Browser-Chronik und liest keine anderen Websites.
   anderen Produkte aus dem Warenkorb entfernen,
 - bei aktivierter automatischer Anmeldung: Absenden des Anmeldeformulars der Website.
 
-**An dein Browser-Konto** (bei Chrome ein Google-, bei Edge ein Microsoft-Konto), aber nur, wenn
-du im Browser angemeldet bist, der Abgleich von Erweiterungen dort eingeschaltet ist und du ihn
-im Popup der Erweiterung nicht ausgeschaltet hast: deine Bewertungen und die Einstellungen der
-Erinnerung. Das übernimmt die Synchronisierung deines Browsers; dafür gelten die
+**An dein Browser-Konto** (bei Chrome ein Google-, bei Edge ein Microsoft-, bei Firefox ein
+Mozilla-Konto), aber nur, wenn du im Browser angemeldet bist, der Abgleich von Erweiterungen dort
+eingeschaltet ist und du ihn im Popup der Erweiterung nicht ausgeschaltet hast: deine Bewertungen
+und die Einstellungen der Erinnerung. Das übernimmt die Synchronisierung deines Browsers; dafür gelten die
 Datenschutzbestimmungen seines Anbieters. [Ein Beispiel](docs/sync-example.json) zeigt alles,
 was dabei übertragen wird. Zugangsdaten gehören nicht dazu.
 
@@ -125,9 +125,9 @@ The extension does not collect your browsing history and does not read any other
   the cart before that,
 - with automatic sign-in enabled: submitting the site's login form.
 
-**To your browser account** (a Google account in Chrome, a Microsoft account in Edge), but only
-if you are signed in to the browser, sync for extensions is on there and you have not switched it
-off in the extension's popup: your ratings and reminder settings. Your browser's own sync does
+**To your browser account** (a Google account in Chrome, a Microsoft account in Edge, a Mozilla
+account in Firefox), but only if you are signed in to the browser, sync for extensions is on there
+and you have not switched it off in the extension's popup: your ratings and reminder settings. Your browser's own sync does
 this, under the privacy policy of its provider. [An example](docs/sync-example.json) shows
 everything that is transferred. Login credentials are not part of it.
 

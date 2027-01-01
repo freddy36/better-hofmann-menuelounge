@@ -74,7 +74,7 @@ BHML.order = (() => {
   /** Adds one piece of the product to the cart, like the site's own form would. */
   const addToCart = async (code, form) => {
     try {
-      const response = await fetch(BHML.ui.sitePaths().cartAdd, {
+      const response = await fetch(BHML.ui.siteUrls().cartAdd, {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
@@ -131,7 +131,7 @@ BHML.order = (() => {
   /** Removes one product like the site's own button would; resolves with the cart as it is then. */
   const removeEntry = async (doc, number) => {
     try {
-      const response = await fetch(BHML.ui.sitePaths().cartRemove, {
+      const response = await fetch(BHML.ui.siteUrls().cartRemove, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -277,8 +277,15 @@ BHML.order = (() => {
           attempts++;
           reloading = true;
           since = Date.now();
-          slot.checked = false; // so that selecting it counts as a change
-          slot.click();
+          if (BHML.isFirefox()) {
+            // The site submits its form on "click", still with the old day, and again on "change".
+            // Chrome sends the last of these requests, Firefox the first.
+            slot.checked = true;
+            slot.dispatchEvent(new Event('change', { bubbles: true }));
+          } else {
+            slot.checked = false; // so that selecting it counts as a change
+            slot.click();
+          }
           return null;
         }
       }

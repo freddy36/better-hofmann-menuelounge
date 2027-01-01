@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { firefoxManifest } from '../../scripts/lib/firefox-manifest.mjs';
+
 import { createChrome } from '../helpers/chrome-mock.js';
 import { createIndexedDB } from '../helpers/fake-indexeddb.js';
-import { fakeFetch, loadScripts, plain } from '../helpers/load.js';
+import { fakeFetch, loadScripts, plain, readSource } from '../helpers/load.js';
 import { errorPage, ordersPage } from '../helpers/site.js';
 
 const ID = 'bhml-test-extension-id';
@@ -50,6 +52,26 @@ describe('service worker set-up', () => {
     const { chrome } = await setUp();
     const alarm = chrome.alarms.created.get('bhml-check');
     assert.equal(alarm.periodInMinutes, 10);
+  });
+
+  test('in Firefox, the manifest loads the files instead', async () => {
+    const chromeManifest = JSON.parse(readSource('manifest.json'));
+    const manifest = firefoxManifest(chromeManifest, readSource('background.js'));
+    const changed = ['background', 'browser_specific_settings', 'key', 'minimum_chrome_version'];
+    const others = ({ ...entries }) => {
+      for (const name of changed) delete entries[name];
+      return entries;
+    };
+    assert.deepEqual(others(manifest), others(chromeManifest));
+    assert.equal(manifest.key, undefined);
+
+    const { chrome } = createChrome();
+    const { scripts } = manifest.background;
+    assert.equal(scripts.at(-1), 'background.js');
+    const globals = { chrome, fetch: fakeFetch({}).fetch, indexedDB: createIndexedDB() };
+    loadScripts(globals, scripts, { importScripts: false });
+    await tick();
+    assert.ok(chrome.alarms.created.has('bhml-check'));
   });
 
   test('does not recreate an alarm that exists', async () => {

@@ -4,13 +4,12 @@
  */
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { after, afterEach, before, beforeEach, describe, test } from 'node:test';
+import { after, before, beforeEach, describe, test } from 'node:test';
 
 import { PRODUCTS, germanDate } from '../helpers/site.js';
-import { SITE, findChrome, launchWithExtension } from './browser.js';
+import { IS_FIREFOX, SITE, launchWithExtension, skip } from './browser.js';
 import { ACCOUNT, startMockSite } from './mock-site.js';
 
 const [dal, nudeln, suppe, taler] = PRODUCTS;
@@ -21,18 +20,20 @@ const RED = 'rgb(200, 16, 46)';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const daysAgo = (days) => new Date(Date.now() - days * 24 * 3600 * 1000);
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+/** The test Chrome is German (see browser.js); Firefox only comes in English. */
+const FROM_THE_START = IS_FIREFOX ? { siteLanguage: 'de' } : {};
 const ymd = (date) =>
   [date.getFullYear(), date.getMonth() + 1, date.getDate()]
     .map((part) => String(part).padStart(2, '0'))
     .join('-');
 
-const skip = findChrome() ? false : 'no Chrome found (set CHROME_PATH)';
-
-describe('extension in Chrome', { skip }, () => {
+describe(`extension in ${IS_FIREFOX ? 'Firefox' : 'Chrome'}`, { skip }, () => {
   let site;
   let ext;
   /** An extension page, used to look at storage and talk to the service worker. */
   let control;
+  /** What is open apart from the pages of the tests; in Firefox also the background page. */
+  let permanentPages;
   /** Errors and warnings logged by pages opened in the current test. */
   let problems;
 
@@ -41,6 +42,7 @@ describe('extension in Chrome', { skip }, () => {
     ext = await launchWithExtension(site.port);
     control = await ext.browser.newPage();
     await control.goto(ext.popupUrl);
+    permanentPages = new Set(await ext.browser.pages());
   });
 
   after(async () => {
@@ -49,11 +51,11 @@ describe('extension in Chrome', { skip }, () => {
   });
 
   beforeEach(async () => {
-    for (const page of await ext.browser.pages()) if (page !== control) await page.close();
+    for (const page of await ext.browser.pages()) if (!permanentPages.has(page)) await page.close();
     await ext.browser.deleteCookie(...(await ext.browser.cookies()));
     site.reset();
     problems = [];
-    await control.evaluate(async () => {
+    await control.evaluate(async (language) => {
       await chrome.runtime.sendMessage({ type: 'credentials:clear' });
       const initial = {
         // Remind on any day and at any time of day, whenever the tests happen to run.
@@ -64,6 +66,7 @@ describe('extension in Chrome', { skip }, () => {
         fallbackDeadline: '23:59',
         // It would bring back what the next lines remove. The sync has tests of its own.
         syncEnabled: false,
+        ...language,
       };
       await chrome.storage.local.set(initial);
       const stored = Object.keys(await chrome.storage.local.get(null));
@@ -71,7 +74,7 @@ describe('extension in Chrome', { skip }, () => {
       for (const id of Object.keys(await chrome.notifications.getAll())) {
         await chrome.notifications.clear(id);
       }
-    });
+    }, FROM_THE_START);
   });
 
   // ---- helpers ---------------------------------------------------------------------------
@@ -142,8 +145,8 @@ describe('extension in Chrome', { skip }, () => {
       assert.match(manifest.description, /menuelounge\.com/);
     });
 
-    test('Chrome fills the placeholders of the German messages', async () => {
-      // The test browser is German (see browser.js).
+    // Needs the German browser, see browser.js.
+    test('Chrome fills the placeholders of the German messages', { skip: IS_FIREFOX }, async () => {
       const texts = await control.evaluate(() => ({
         reminder: chrome.i18n.getMessage('notifyMessage', ['12:30']),
         urgent: chrome.i18n.getMessage('notifyUrgentTitle', ['12:30']),
@@ -168,9 +171,9 @@ describe('extension in Chrome', { skip }, () => {
   describe('English', () => {
     const EN_CATALOG = '/en_DE/Business-Catering/c/10000';
 
-    test("the extension's own placeholders match what Chrome fills in", async () => {
+    test("the extension's own placeholders match what the browser fills in", async () => {
       const differences = await control.evaluate(async () => {
-        const table = await BHML.readMessages('de');
+        const table = await BHML.readMessages(chrome.i18n.getMessage('uiLanguage'));
         BHML.useMessages(table);
         const result = Object.keys(table).filter(
           (key) => BHML.t(key, 'a$1', 'b') !== chrome.i18n.getMessage(key, ['a$1', 'b']),
@@ -1216,7 +1219,7 @@ describe('extension in Chrome', { skip }, () => {
 
       // The toggles work with the keyboard as well.
       await popup.focus('#days input[value="0"]');
-      await popup.keyboard.press('Space');
+      await popup.keyboard.press(' ');
       await popup.click('#save');
       await popup.waitForFunction(
         () => document.getElementById('status').textContent === 'Gespeichert.',
@@ -1282,6 +1285,28 @@ describe('extension in Chrome', { skip }, () => {
       assert.deepEqual(problems, []);
     });
 
+    test('has the answers to a reminder if its notification cannot have buttons', async () => {
+      await signIn();
+      const popup = await openPopup();
+      const shown = await popup.$eval('#skip', (button) => button.offsetParent !== null);
+      assert.equal(shown, IS_FIREFOX);
+      if (!shown) return;
+
+      await popup.click('#snooze');
+      assert.equal(await status(popup), 'Erinnerung pausiert (Snooze).');
+      assert.equal((await checkNow()).result, 'snoozed');
+      const minutes = ((await storage()).snoozeUntil - Date.now()) / 60_000;
+      assert.ok(minutes > 29 && minutes <= 30, `${minutes}`);
+
+      await popup.click('#skip');
+      await popup.waitForFunction(
+        () => document.getElementById('status').textContent === 'Für heute übersprungen.',
+      );
+      assert.equal((await checkNow()).result, 'skipped');
+      assert.equal((await storage()).skipDate, ymd(new Date()));
+      assert.deepEqual(problems, []);
+    });
+
     test('"Jetzt prüfen" says what the check found', async () => {
       const popup = await openPopup();
       await popup.click('#check');
@@ -1327,45 +1352,61 @@ describe('extension in Chrome', { skip }, () => {
 
   describe('export and import', () => {
     const DAL_RATED = { [dal.code]: [1, 1798801996] };
-    let downloads;
 
-    beforeEach(() => {
-      downloads = mkdtempSync(join(tmpdir(), 'bhml-downloads-'));
-    });
-    afterEach(() => rmSync(downloads, { recursive: true, force: true }));
-
+    /** Runs in an extension page: closes the tab with another one, if there is such a tab. */
+    const closeTab = async (url) => {
+      const views = chrome.extension.getViews({ type: 'tab' });
+      const view = views.find(({ location }) => location.href === url);
+      if (!view) return false;
+      const { id } = await view.chrome.tabs.getCurrent();
+      await chrome.tabs.remove(id);
+      return true;
+    };
     /** Opens the page the way a user does, from the popup. */
     const openBackup = async () => {
       const popup = await newTab();
       await popup.goto(ext.popupUrl);
       await popup.waitForFunction(() => document.getElementById('notifyAfter').value !== '');
       await popup.click('#backup');
-      const target = await ext.browser.waitForTarget((t) =>
-        t.url().endsWith('/backup/backup.html'),
-      );
-      const page = await target.page();
+      // Firefox keeps the tests out of a tab that the extension has opened. They need one of their own.
+      const url = new URL('/backup/backup.html', ext.popupUrl).href;
+      for (let attempt = 0; !(await control.evaluate(closeTab, url)); attempt++) {
+        assert.ok(attempt < 50, 'the page did not open');
+        await sleep(100);
+      }
+      const page = await newTab();
+      await page.goto(url);
       await page.waitForFunction(() => document.getElementById('count').textContent !== '');
       return page;
     };
     const exportTo = async (page) => {
-      const session = await ext.browser.target().createCDPSession();
-      await session.send('Browser.setDownloadBehavior', {
-        behavior: 'allow',
-        downloadPath: downloads,
-      });
       await page.click('#export');
       for (let attempt = 0; attempt < 50; attempt++) {
-        const [name] = readdirSync(downloads).filter((file) => file.endsWith('.json'));
-        if (name) return join(downloads, name);
+        const [name] = readdirSync(ext.downloads).filter((file) => file.endsWith('.json'));
+        if (name) return join(ext.downloads, name);
         await sleep(100);
       }
       throw new Error('no file arrived');
     };
     /** Imports a file; resolves with the lines of the result. */
     const importFrom = async (page, path) => {
-      const [chooser] = await Promise.all([page.waitForFileChooser(), page.click('#import')]);
       await page.evaluate(() => document.getElementById('result').replaceChildren());
-      await chooser.accept([path]);
+      if (IS_FIREFOX) {
+        // It does not let the tests choose a file on an extension's page.
+        await page.evaluate(
+          (content) => {
+            const chosen = new DataTransfer();
+            chosen.items.add(new File([content], 'chosen.json'));
+            const input = document.getElementById('file');
+            input.files = chosen.files;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+          },
+          readFileSync(path, 'utf8'),
+        );
+      } else {
+        const [chooser] = await Promise.all([page.waitForFileChooser(), page.click('#import')]);
+        await chooser.accept([path]);
+      }
       await page.waitForSelector('#result p');
       return page.$$eval('#result p', (lines) => lines.map((line) => line.textContent));
     };
@@ -1423,7 +1464,7 @@ describe('extension in Chrome', { skip }, () => {
       await control.evaluate((ratings) => chrome.storage.local.set({ ratings }), DAL_RATED);
       const untouched = await storage();
       const page = await openBackup();
-      const other = join(downloads, 'other.json');
+      const other = join(ext.downloads, 'other.json');
       for (const [content, expected] of [
         ['{"name": "something else"}', /keine Datei, die diese Erweiterung exportiert hat/],
         ['not JSON', /keine Datei, die diese Erweiterung exportiert hat/],

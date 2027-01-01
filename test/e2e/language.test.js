@@ -9,12 +9,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 
-import { EXTENSION_DIR, SITE, findChrome, launchWithExtension } from './browser.js';
+import { EXTENSION_DIR, SITE, launchWithExtension, skipInFirefox } from './browser.js';
 import { startMockSite } from './mock-site.js';
 
 const GERMAN = '/de_DE/Betriebsverpflegung/c/10000';
 const ENGLISH = '/en_DE/Business-Catering/c/10000';
-const skip = findChrome() ? false : 'no Chrome found (set CHROME_PATH)';
 
 /** The texts of the extension's two kinds of buttons on a page of the site. */
 const buttonsOn = async (browser, path) => {
@@ -32,7 +31,7 @@ const buttonsOn = async (browser, path) => {
   }
 };
 
-describe('extension in an English Chrome', { skip }, () => {
+describe('extension in an English Chrome', { skip: skipInFirefox }, () => {
   let site;
 
   before(async () => {

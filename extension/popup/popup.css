@@ -103,6 +103,11 @@ input:invalid {
   flex: 1;
 }
 
+.columns > button {
+  flex: auto; /* as wide as their texts need */
+  width: auto;
+}
+
 button.secondary {
   background: #555;
 }

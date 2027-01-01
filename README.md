@@ -29,8 +29,8 @@ Before your first visit they use the browser's language.
   every line of the order history. Menus you marked 👎 get a red frame in the listings.
   Ratings are your private notes.
 - **The same in all your browsers.** Ratings and reminder settings are synced through your
-  browser account (Google in Chrome, Microsoft in Edge) if sync for extensions is on there.
-  The stored login never is. A switch in the popup turns it off.
+  browser account (Google in Chrome, Microsoft in Edge, Mozilla in Firefox) if sync for
+  extensions is on there. The stored login never is. A switch in the popup turns it off.
 - **Export and import** of ratings and settings as a file: as a backup, or to take them to a
   browser of another brand.
 - **"Available items"** shortcut in the header, and the order history shows **all**
@@ -59,8 +59,14 @@ they sync with each other. A browser can only have one of the two: the copy take
 the store version and goes on with its data. To go back, export your data, remove the copy,
 install the extension from the store and import the file.
 
-Works in Chrome 111+ and other Chromium browsers (Edge, Brave, …). Allow notifications for
-the browser in your operating system, otherwise reminders cannot appear.
+**In Firefox:** it only installs what Mozilla has signed, and the extension is not on
+addons.mozilla.org yet. To try it, download `better-hofmann-menuelounge-firefox-v….zip` from the
+newest [release or pre-release](https://github.com/freddy36/better-hofmann-menuelounge/releases),
+open `about:debugging`, click **This Firefox** and **Load Temporary Add-on** and choose the zip. It
+stays until Firefox is restarted.
+
+Works in Chrome 111+ and other Chromium browsers (Edge, Brave, …) and in Firefox 142+. Allow
+notifications for the browser in your operating system, otherwise reminders cannot appear.
 
 ## Privacy in one paragraph
 
@@ -88,6 +94,11 @@ switch that off. Details, including what is stored and how to delete it, are in
 
 Things worth knowing:
 
+- **One source for all browsers.** `extension/` is the extension for Chrome. The package for
+  Firefox has the same files and another manifest (`scripts/lib/firefox-manifest.mjs`). What has
+  to work differently there asks for `BHML.isFirefox()`: notifications cannot have buttons or stay
+  on screen in Firefox, so _Snooze_ and _Skip today_ are in the popup, and the cart page needs
+  another way to select a pickup time.
 - **Languages.** `chrome.i18n` only answers in the browser's language, so when the site's
   differs, the matching `_locales` table is loaded. The site's language is taken from the
   page's `<html lang="de_DE">`. Links, one-click orders and notification clicks stay in the
@@ -116,10 +127,10 @@ Things worth knowing:
   ID. It has a part for each language, because the German and English names differ.
 - **Sync** uses `chrome.storage.sync`, which the browser carries from device to device. It works
   where the browser syncs extensions: Chrome with a Google account, Edge with a Microsoft
-  account. Others, such as plain Chromium, keep the data on the device, and nothing ever gets
-  from one brand of browser to another; that is what the file is for. Every rating and every
-  setting has the time of its last change, and where two browsers disagree, the later change
-  counts, one by one. Each browser keeps a complete copy, so nothing is lost when one of them
+  account, Firefox with a Mozilla account. Others, such as plain Chromium, keep the data on the
+  device, and nothing ever gets from one brand of browser to another; that is what the file is
+  for. Every rating and every setting has the time of its last change, and where two browsers
+  disagree, the later change counts, one by one. Each browser keeps a complete copy, so nothing is lost when one of them
   was offline, or when the extension is uninstalled in one (Chrome then deletes the synced
   data, and the others put them back). [docs/sync-example.json](docs/sync-example.json) shows
   all that gets synced.
@@ -139,8 +150,8 @@ npm install
 npm run lint        # ESLint + Prettier
 npm run check       # manifest, files, message keys, store limits
 npm test            # unit tests (Node test runner, jsdom)
-npm run test:e2e    # the real extension in Chrome against a mock of the site
-npm run build       # dist/better-hofmann-menuelounge-extension-v<version>.zip
+npm run test:e2e    # the real extension in Chrome or Firefox against a mock of the site
+npm run build       # dist/better-hofmann-menuelounge-{extension,firefox}-v<version>.zip
 npm run verify      # lint + check + unit tests + build
 npm run store:status   # what the Chrome Web Store has published / in review (needs access)
 ```
@@ -153,6 +164,14 @@ npx @puppeteer/browsers install chrome@stable   # prints the path of the binary
 CHROME_PATH=/path/printed/above npm run test:e2e
 ```
 
+They run in Firefox when they are given its package:
+
+```sh
+npx @puppeteer/browsers install firefox@stable
+unzip dist/better-hofmann-menuelounge-firefox-v*.zip -d /tmp/for-firefox
+FIREFOX_PATH=/path/printed/above BHML_EXTENSION_DIR=/tmp/for-firefox npm run test:e2e
+```
+
 ### Project layout
 
 ```
@@ -161,7 +180,8 @@ test/unit/        unit tests: parsing, reminder logic, vault, content scripts in
 test/e2e/         end-to-end tests and the mock site they run against
 test/helpers/     test doubles (chrome API, IndexedDB, DOM) and the mock site's pages
 scripts/          check-extension.mjs, build.mjs, publish-chrome-web-store.mjs,
-                  sync-version.mjs, release-notes.mjs, make-images.py (icons, promo tile)
+                  publish-firefox-add-ons.mjs, sync-version.mjs, release-notes.mjs,
+                  make-images.py (icons, promo tile) and lib/, e.g. the manifest for Firefox
 docs/             publishing guide, store listing material, example of the synced data
 .github/          CI, the release workflow and Dependabot settings
 ```
@@ -188,25 +208,26 @@ changes its markup, expect to adjust `shared.js` (parsing) and the selectors at 
 the `content/` modules.
 
 The sync is tested with two browsers and Chrome's own sync engine, which writes to a file
-instead of a Google account there. Version 3.10.0 was also tried by hand in Chrome and Brave, but
-not in Edge.
+instead of a Google account there. In Firefox, the tests only see that the data gets into the
+browser's sync storage. Version 3.10.0 was also tried by hand in Chrome, Brave and Firefox, but not
+in Edge.
 
-The upload to the Chrome Web Store is tested against a stand-in for Google's API that
-follows its reference documentation; the real API is only ever called by the release
-workflow.
+The uploads to the Chrome Web Store and addons.mozilla.org are tested against stand-ins for
+their APIs that follow the reference documentation; the real APIs are only ever called by the
+release workflow.
 
 ### Releasing
 
 1. `npm version minor --no-git-tag-version` (or `patch`, `major`, `4.0.0`): raises the
    version in `package.json` and in the extension.
 2. Describe the release in `CHANGELOG.md`, commit, and open a pull request.
-3. Merge it. Every commit on `main` runs all checks and attaches the zip to a GitHub
-   release: a new version becomes `vX.Y.Z` and is sent to the Chrome Web Store for review,
-   any other commit becomes a pre-release `vX.Y.Z-build.N`. The store refuses a manifest with
-   a `key`, so the upload leaves it out.
+3. Merge it. Every commit on `main` runs all checks and attaches both packages to a GitHub
+   release: a new version becomes `vX.Y.Z` and is sent to the Chrome Web Store and
+   addons.mozilla.org for review, any other commit becomes a pre-release `vX.Y.Z-build.N`.
+   Google refuses a manifest with a `key`, so the upload there leaves it out.
 
-The store step needs a one-time set-up, and the very first store submission is done by
-hand. Both are described in [docs/PUBLISHING.md](docs/PUBLISHING.md).
+Both stores need a one-time set-up, and the very first submission to each is done by hand.
+This is described in [docs/PUBLISHING.md](docs/PUBLISHING.md).
 
 ## License
 

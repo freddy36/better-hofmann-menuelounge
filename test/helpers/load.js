@@ -14,9 +14,10 @@ export const readSource = (relativePath) => readFileSync(EXTENSION_DIR + relativ
 /**
  * @param {object} globals what the scripts should see as globals
  * @param {string[]} files paths relative to extension/
+ * @param {{importScripts?: boolean}} [options] whether the scripts can load others, as in Chrome
  * @returns {object} the global object of the context (with `BHML` once shared.js ran)
  */
-export const loadScripts = (globals, files) => {
+export const loadScripts = (globals, files, { importScripts = true } = {}) => {
   const context = vm.createContext({
     console,
     setTimeout,
@@ -34,10 +35,11 @@ export const loadScripts = (globals, files) => {
     structuredClone,
     ...globals,
   });
-  context.importScripts = (...paths) => {
+  const load = (...paths) => {
     for (const path of paths) vm.runInContext(readSource(path), context, { filename: path });
   };
-  context.importScripts(...files);
+  if (importScripts) context.importScripts = load;
+  load(...files);
   return context;
 };
 
