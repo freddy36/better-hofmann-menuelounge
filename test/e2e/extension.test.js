@@ -4,7 +4,10 @@
  */
 
 import assert from 'node:assert/strict';
-import { after, before, beforeEach, describe, test } from 'node:test';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
+import { after, afterEach, before, beforeEach, describe, test } from 'node:test';
 
 import { PRODUCTS, germanDate } from '../helpers/site.js';
 import { SITE, findChrome, launchWithExtension } from './browser.js';
@@ -52,15 +55,19 @@ describe('extension in Chrome', { skip }, () => {
     problems = [];
     await control.evaluate(async () => {
       await chrome.runtime.sendMessage({ type: 'credentials:clear' });
-      await chrome.storage.local.clear();
-      // Remind on any day and at any time of day, whenever the tests happen to run.
-      await chrome.storage.local.set({
-        enabled: true,
+      const initial = {
+        // Remind on any day and at any time of day, whenever the tests happen to run.
+        reminderEnabled: true,
         reminderDays: [0, 1, 2, 3, 4, 5, 6],
         notifyAfter: '00:00',
         snoozeMin: 30,
         fallbackDeadline: '23:59',
-      });
+        // It would bring back what the next lines remove. The sync has tests of its own.
+        syncEnabled: false,
+      };
+      await chrome.storage.local.set(initial);
+      const stored = Object.keys(await chrome.storage.local.get(null));
+      await chrome.storage.local.remove(stored.filter((key) => !Object.hasOwn(initial, key)));
       for (const id of Object.keys(await chrome.notifications.getAll())) {
         await chrome.notifications.clear(id);
       }
@@ -189,6 +196,40 @@ describe('extension in Chrome', { skip }, () => {
       assert.deepEqual(problems, []);
     });
 
+    test('keeps the names of dishes apart by language, and ratings by product ID', async () => {
+      await signIn();
+      site.state.orders = [site.order(nudeln, daysAgo(1)), site.order(dal, daysAgo(2))];
+      const english = await open('/en_DE/my-account/orders');
+      // The details popup, which the ID comes from, is English as well.
+      const rated = (product) => `#orderHistoryListGrid .bhml-rate[data-code="${product.code}"]`;
+      await english.waitForSelector(rated(nudeln));
+      await english.waitForSelector(rated(dal));
+      assert.match(await text(english, '#orderHistoryListGrid'), /Pasta pan garden style/);
+      await english.click(`${rated(nudeln)} [data-rating="1"]`);
+      await sleep(400);
+      assert.deepEqual((await storage()).productIds, {
+        en: {
+          'pasta pan garden style - with herbs': nudeln.code,
+          "pasta pan 'garden style' - with herbs": nudeln.code,
+          'lentil dal with rice': dal.code,
+        },
+      });
+
+      const german = await open(ORDERS);
+      await german.waitForSelector(`${rated(nudeln)} [data-rating="1"][aria-pressed="true"]`);
+      await german.waitForSelector(rated(dal));
+      await sleep(400);
+      const { productIds, ratings } = await storage();
+      assert.deepEqual(productIds.de, {
+        'nudelpfanne gartenart - mit kräutern': nudeln.code,
+        "nudelpfanne 'gartenart' - mit kräutern": nudeln.code,
+        'linsen-dal mit reis': dal.code,
+      });
+      assert.equal(Object.keys(productIds.en).length, 3);
+      assert.deepEqual(Object.keys(ratings), [nudeln.code]);
+      assert.deepEqual(problems, []);
+    });
+
     test('a one-click order from the English site stays English', async () => {
       await signIn();
       const page = await open(EN_CATALOG);
@@ -246,11 +287,12 @@ describe('extension in Chrome', { skip }, () => {
     test('a rating is stored, survives a reload and frames a disliked tile', async () => {
       await signIn();
       const page = await open(CATALOG);
-      const down = `.bhml-rate[data-code="${dal.code}"] [data-value="bad"]`;
+      const down = `.bhml-rate[data-code="${dal.code}"] [data-rating="-1"]`;
       await page.click(down);
       await page.waitForSelector(`${down}[aria-pressed="true"]`);
       await sleep(100);
-      assert.deepEqual((await storage()).ratings, { [dal.code]: { r: 'bad', name: dal.name } });
+      const { ratings } = await storage();
+      assert.deepEqual(ratings, { [dal.code]: [-1, ratings[dal.code][1]] });
 
       await page.reload({ waitUntil: 'load' });
       await page.waitForSelector(`${down}[aria-pressed="true"]`);
@@ -284,7 +326,7 @@ describe('extension in Chrome', { skip }, () => {
       const collapsed = await tileHeight();
       assert.equal(collapsed.tile, 0, 'the mock reproduces the collapsed tile of the real site');
 
-      await page.click(`.bhml-rate[data-code="${nudeln.code}"] [data-value="bad"]`);
+      await page.click(`.bhml-rate[data-code="${nudeln.code}"] [data-rating="-1"]`);
       await page.waitForSelector('.carousel__item.bhml-tile--disliked');
       const framed = await tileHeight();
       assert.ok(framed.frame > 100, `frame is ${framed.frame}px high`);
@@ -294,10 +336,10 @@ describe('extension in Chrome', { skip }, () => {
     test('ratings can be given with the keyboard', async () => {
       await signIn();
       const page = await open(CATALOG);
-      await page.focus(`.bhml-rate[data-code="${suppe.code}"] [data-value="good"]`);
+      await page.focus(`.bhml-rate[data-code="${suppe.code}"] [data-rating="1"]`);
       await page.keyboard.press('Enter');
       await page.waitForSelector(
-        `.bhml-rate[data-code="${suppe.code}"] [data-value="good"][aria-pressed="true"]`,
+        `.bhml-rate[data-code="${suppe.code}"] [data-rating="1"][aria-pressed="true"]`,
       );
     });
 
@@ -306,12 +348,12 @@ describe('extension in Chrome', { skip }, () => {
       const first = await open(CATALOG);
       const second = await open('/de_DE/');
       await first.bringToFront(); // background tabs are not rendered
-      await first.click(`.bhml-rate[data-code="${dal.code}"] [data-value="good"]`);
+      await first.click(`.bhml-rate[data-code="${dal.code}"] [data-rating="1"]`);
       await second.bringToFront();
       await second.waitForSelector(
-        `.bhml-rate[data-code="${dal.code}"] [data-value="good"][aria-pressed="true"]`,
+        `.bhml-rate[data-code="${dal.code}"] [data-rating="1"][aria-pressed="true"]`,
       );
-      await second.click(`.bhml-rate[data-code="${nudeln.code}"] [data-value="neutral"]`);
+      await second.click(`.bhml-rate[data-code="${nudeln.code}"] [data-rating="0"]`);
       await sleep(200);
       assert.deepEqual(Object.keys((await storage()).ratings).sort(), [dal.code, nudeln.code]);
     });
@@ -423,12 +465,12 @@ describe('extension in Chrome', { skip }, () => {
       // The history shows the name without quotes; the ID comes from the details popup.
       const rated = `#orderHistoryListGrid .bhml-rate[data-code="${nudeln.code}"]`;
       await page.waitForSelector(rated);
-      await page.click(`${rated} [data-value="good"]`);
+      await page.click(`${rated} [data-rating="1"]`);
       await sleep(200);
 
       const catalog = await open(CATALOG);
       await catalog.waitForSelector(
-        `.bhml-rate[data-code="${nudeln.code}"] [data-value="good"][aria-pressed="true"]`,
+        `.bhml-rate[data-code="${nudeln.code}"] [data-rating="1"][aria-pressed="true"]`,
       );
     });
   });
@@ -1071,25 +1113,6 @@ describe('extension in Chrome', { skip }, () => {
       assert.equal(new URL(another.url()).pathname, '/de_DE/');
       assert.equal(site.state.loginAttempts, 2);
     });
-
-    test('plain-text credentials of earlier versions still work and get encrypted', async () => {
-      await control.evaluate(
-        (account) =>
-          chrome.storage.local.set({
-            user: account.user,
-            pass: account.pass,
-            credsConsent: 'granted',
-          }),
-        ACCOUNT,
-      );
-      const page = await newTab();
-      await page.goto(`${SITE}/de_DE/`);
-      await page.waitForFunction((path) => location.pathname === path, {}, CATALOG);
-      const stored = await storage();
-      assert.equal(stored.pass, undefined);
-      assert.equal(stored.user, undefined);
-      assert.ok(stored.credsEnc);
-    });
   });
 
   // ---- popup -------------------------------------------------------------------------------------------------
@@ -1108,20 +1131,20 @@ describe('extension in Chrome', { skip }, () => {
 
     test('shows the settings in German and saves changes', async () => {
       const popup = await openPopup();
-      assert.equal(await text(popup, 'h2'), 'Bestell-Reminder');
+      assert.equal(await text(popup, 'h2'), 'Bestell-Erinnerung');
       assert.equal(await text(popup, '#save'), 'Einstellungen speichern');
       assert.match(await text(popup, '#version'), /^v\d+\.\d+\.\d+$/);
       assert.equal(await text(popup, '#credentialsState'), 'nicht gespeichert');
 
       await popup.$eval('#notifyAfter', (input) => (input.value = '10:15'));
       await popup.$eval('#snoozeMin', (input) => (input.value = '999'));
-      await popup.click('#enabled');
+      await popup.click('#reminderEnabled');
       await popup.click('#save');
       assert.equal(await status(popup), 'Gespeichert.');
       const stored = await storage();
       assert.equal(stored.notifyAfter, '10:15');
       assert.equal(stored.snoozeMin, 240, 'out-of-range values are clamped');
-      assert.equal(stored.enabled, false);
+      assert.equal(stored.reminderEnabled, false);
       assert.deepEqual(problems, []);
     });
 
@@ -1202,6 +1225,63 @@ describe('extension in Chrome', { skip }, () => {
       assert.deepEqual(problems, []);
     });
 
+    test('saves only what was changed in it', async () => {
+      const popup = await openPopup();
+      // Meanwhile, a change arrives from another browser.
+      await control.evaluate(() =>
+        chrome.storage.local.set({ notifyAfter: '07:45', settingsChanged: { notifyAfter: 5 } }),
+      );
+      await popup.$eval('#snoozeMin', (input) => (input.value = '20'));
+      await popup.click('#save');
+      assert.equal(await status(popup), 'Gespeichert.');
+      const { notifyAfter, snoozeMin, settingsChanged } = await storage();
+      assert.deepEqual([notifyAfter, snoozeMin], ['07:45', 20]);
+      assert.deepEqual(Object.keys(settingsChanged).sort(), ['notifyAfter', 'snoozeMin']);
+      assert.equal(settingsChanged.notifyAfter, 5);
+      assert.equal(await popup.$eval('#notifyAfter', (input) => input.value), '07:45');
+    });
+
+    test('switches the sync off and on, and tells when it does not work', async () => {
+      await control.evaluate(() => chrome.storage.local.remove('syncEnabled'));
+      let popup = await openPopup();
+      const isOn = () => popup.$eval('#syncEnabled', (box) => box.checked);
+      const errorShown = () =>
+        popup.$eval('#syncError', (line) => (line.hidden ? null : line.textContent));
+      assert.equal(await isOn(), true, 'on unless switched off');
+      assert.equal(await errorShown(), null);
+      assert.match(await text(popup, '#syncHint'), /Google.*Microsoft.*Zugangsdaten/);
+
+      await popup.click('#syncEnabled');
+      assert.match(await status(popup), /Abgleich ausgeschaltet/);
+      assert.equal((await storage()).syncEnabled, false);
+
+      await control.evaluate(() => chrome.storage.local.set({ syncError: 'quota exceeded' }));
+      popup = await openPopup();
+      assert.equal(await isOn(), false);
+      assert.equal(await errorShown(), null, 'nobody cares while it is off');
+
+      // A newer version in another browser stops the sync for real.
+      await control.evaluate(() => chrome.storage.sync.set({ format: 99 }));
+      await popup.click('#syncEnabled');
+      await popup.waitForFunction(() =>
+        document.getElementById('status').textContent.includes('eingeschaltet'),
+      );
+      await sleep(300);
+      popup = await openPopup();
+      assert.match(await errorShown(), /^Der Abgleich ruht: .*neuere Version/);
+
+      await control.evaluate(() => chrome.storage.sync.clear());
+      await sleep(300);
+      await control.evaluate(() => chrome.storage.local.set({ syncError: 'quota exceeded' }));
+      popup = await openPopup();
+      assert.equal(await errorShown(), 'Der letzte Abgleich ist fehlgeschlagen: quota exceeded');
+      await control.evaluate(async () => {
+        await chrome.storage.local.set({ syncEnabled: false });
+        await chrome.storage.sync.clear();
+      });
+      assert.deepEqual(problems, []);
+    });
+
     test('"Jetzt prüfen" says what the check found', async () => {
       const popup = await openPopup();
       await popup.click('#check');
@@ -1240,6 +1320,122 @@ describe('extension in Chrome', { skip }, () => {
         () => document.getElementById('credentialsState').textContent === 'nicht gespeichert',
       );
       assert.equal((await storage()).credsEnc, undefined);
+    });
+  });
+
+  // ---- export and import --------------------------------------------------------------------------------------
+
+  describe('export and import', () => {
+    const DAL_RATED = { [dal.code]: [1, 1798801996] };
+    let downloads;
+
+    beforeEach(() => {
+      downloads = mkdtempSync(join(tmpdir(), 'bhml-downloads-'));
+    });
+    afterEach(() => rmSync(downloads, { recursive: true, force: true }));
+
+    /** Opens the page the way a user does, from the popup. */
+    const openBackup = async () => {
+      const popup = await newTab();
+      await popup.goto(ext.popupUrl);
+      await popup.waitForFunction(() => document.getElementById('notifyAfter').value !== '');
+      await popup.click('#backup');
+      const target = await ext.browser.waitForTarget((t) =>
+        t.url().endsWith('/backup/backup.html'),
+      );
+      const page = await target.page();
+      await page.waitForFunction(() => document.getElementById('count').textContent !== '');
+      return page;
+    };
+    const exportTo = async (page) => {
+      const session = await ext.browser.target().createCDPSession();
+      await session.send('Browser.setDownloadBehavior', {
+        behavior: 'allow',
+        downloadPath: downloads,
+      });
+      await page.click('#export');
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const [name] = readdirSync(downloads).filter((file) => file.endsWith('.json'));
+        if (name) return join(downloads, name);
+        await sleep(100);
+      }
+      throw new Error('no file arrived');
+    };
+    /** Imports a file; resolves with the lines of the result. */
+    const importFrom = async (page, path) => {
+      const [chooser] = await Promise.all([page.waitForFileChooser(), page.click('#import')]);
+      await page.evaluate(() => document.getElementById('result').replaceChildren());
+      await chooser.accept([path]);
+      await page.waitForSelector('#result p');
+      return page.$$eval('#result p', (lines) => lines.map((line) => line.textContent));
+    };
+
+    test('a file takes everything but the login to another browser', async () => {
+      await control.evaluate((ratings) => {
+        const settings = { snoozeMin: 15, settingsChanged: { snoozeMin: 1798801000 } };
+        const login = { credsEnc: { v: 1, iv: 'aXY=', data: 'geheim' }, credsConsent: 'granted' };
+        return chrome.storage.local.set({ ratings, ...settings, ...login });
+      }, DAL_RATED);
+      let page = await openBackup();
+      assert.equal(await text(page, '#count'), 'Bewertungen in diesem Browser: 1');
+      const path = await exportTo(page);
+      assert.match(path, /better-hofmann-menuelounge-\d{4}-\d{2}-\d{2}\.json$/);
+      assert.equal(await text(page, '#result'), `Gespeichert als ${basename(path)}.`);
+      const file = readFileSync(path, 'utf8');
+      assert.doesNotMatch(file, /geheim|creds/);
+      assert.deepEqual(JSON.parse(file).ratings, [
+        { product: dal.code, rating: 1, changed: '2027-01-01T11:13:16.000Z' },
+      ]);
+
+      await page.close();
+      await control.evaluate(() =>
+        chrome.storage.local.remove(['ratings', 'snoozeMin', 'settingsChanged']),
+      );
+      page = await openBackup();
+      assert.equal(await text(page, '#count'), 'Bewertungen in diesem Browser: 0');
+      assert.deepEqual(await importFrom(page, path), [
+        'Hinzugefügte Bewertungen: 1',
+        'Geänderte Bewertungen: 0',
+        'Unveränderte Bewertungen: 0',
+        'Erinnerungseinstellungen: übernommen',
+      ]);
+      await page.waitForFunction(() =>
+        document.getElementById('count').textContent.endsWith(': 1'),
+      );
+      const stored = await storage();
+      assert.deepEqual(stored.ratings, DAL_RATED);
+      assert.equal(stored.snoozeMin, 15);
+
+      assert.deepEqual(
+        await importFrom(page, path),
+        [
+          'Hinzugefügte Bewertungen: 0',
+          'Geänderte Bewertungen: 0',
+          'Unveränderte Bewertungen: 1',
+          'Erinnerungseinstellungen: unverändert',
+        ],
+        'doing it again changes nothing',
+      );
+      assert.deepEqual(problems, []);
+    });
+
+    test('any other file is turned down without changing anything', async () => {
+      await control.evaluate((ratings) => chrome.storage.local.set({ ratings }), DAL_RATED);
+      const untouched = await storage();
+      const page = await openBackup();
+      const other = join(downloads, 'other.json');
+      for (const [content, expected] of [
+        ['{"name": "something else"}', /keine Datei, die diese Erweiterung exportiert hat/],
+        ['not JSON', /keine Datei, die diese Erweiterung exportiert hat/],
+        ['x'.repeat(5_000_001), /keine Datei, die diese Erweiterung exportiert hat/],
+        ['{"app":"better Hofmann MenueLounge","format":2,"ratings":[]}', /neueren Version/],
+      ]) {
+        writeFileSync(other, content);
+        const [line] = await importFrom(page, other);
+        assert.match(line, expected);
+        assert.equal(await page.$eval('#result', (box) => box.className), 'error');
+      }
+      assert.deepEqual(await storage(), untouched);
     });
   });
 });

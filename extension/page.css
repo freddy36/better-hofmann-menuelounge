@@ -1,0 +1,92 @@
+/*
+ * better Hofmann MenueLounge — what the extension's own pages (popup, backup)
+ * have in common
+ */
+
+:root {
+  --green: #1a5e3a;
+  --green-action: #2e7d32;
+  --error: #b00020;
+  --text: #1a1a1a;
+  --muted: #5f5f5f;
+  --line: #e3e3e3;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  font:
+    13px/1.4 Arial,
+    sans-serif;
+}
+
+header {
+  padding: 10px 12px;
+  background: var(--green);
+  color: #fff;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 15px;
+}
+
+header p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+main {
+  padding: 12px;
+}
+
+section + section {
+  margin-top: 14px;
+}
+
+h2 {
+  margin: 0 0 6px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--line);
+  color: var(--green);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--green-action);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.light {
+  background: #eee;
+  color: #222;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+footer {
+  padding: 0 12px 10px;
+  color: var(--muted);
+  font-size: 10px;
+  text-align: right;
+}

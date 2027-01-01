@@ -41,17 +41,15 @@ BHML.ui = (() => {
   };
 
   /**
-   * The language the site shows this page in ('de' or 'en'): from its address,
-   * else from the language selection in its footer, else from the page itself.
+   * The language of this page ('de' or 'en'), from its <html lang="de_DE">. Only the site's
+   * error pages do not say; then it is null. Read once, as Chrome changes the attribute when
+   * it translates a page.
    */
-  const pageLanguage = () =>
-    BHML.languageOfPath(location.pathname) ??
-    BHML.languageOf(document.querySelector('#lang-form [name="code"]')?.value) ??
-    BHML.languageOf(document.documentElement.lang);
+  const pageLanguage = BHML.languageOf(document.documentElement.lang);
 
   /** The site's paths and URLs in the language of the current page. */
-  const sitePaths = () => BHML.sitePaths(pageLanguage());
-  const siteUrls = () => BHML.siteUrls(pageLanguage());
+  const sitePaths = () => BHML.sitePaths(pageLanguage);
+  const siteUrls = () => BHML.siteUrls(pageLanguage);
 
   /**
    * Shows a short message at the top of the page.

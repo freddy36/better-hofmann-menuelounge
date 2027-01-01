@@ -27,9 +27,6 @@ globalThis.BHML = (() => {
   /** 'de' or 'en' for one of the site's language codes ("de_DE", "en_DE"), else null. */
   const languageOf = (code) => /^(de|en)(?:[_-][A-Za-z]{2})?$/.exec(code ?? '')?.[1] ?? null;
 
-  /** The language a site path belongs to ('de' or 'en'), or null. */
-  const languageOfPath = (pathname) => languageOf(pathname.split('/')[1]);
-
   /** Site paths, relative to ORIGIN, in one language (German when unknown). */
   const sitePaths = (language) => {
     const { prefix, catalog } = Object.hasOwn(SITES, language) ? SITES[language] : SITES.de;
@@ -72,15 +69,19 @@ globalThis.BHML = (() => {
     credentials: 'credsEnc', // { v, iv, data }: AES-GCM ciphertext of { user, pass }
     credsConsent: 'credsConsent', // 'ask' | 'granted' | 'declined'
     // --- personal ratings ---
-    ratings: 'ratings', // { [productId | normalizedName]: { r: 'good'|'neutral'|'bad', name } }
-    nameToId: 'nameToId', // { [normalizedName]: productId } lookup cache
+    ratings: 'ratings', // { [product ID]: [rating, time] }, see data.js
+    productIds: 'productIds', // { [language]: { [normalized name]: product ID } }, never synced
     siteLanguage: 'siteLanguage', // 'de' | 'en': last used on the site; the extension speaks it
-    // --- reminder settings ---
-    enabled: 'enabled',
+    // --- reminder settings (data.js knows their valid values) ---
+    reminderEnabled: 'reminderEnabled',
     reminderDays: 'reminderDays', // weekdays to remind on, as Date#getDay() numbers (0 = Sunday)
     notifyAfter: 'notifyAfter', // "HH:MM"
     snoozeMin: 'snoozeMin',
     fallbackDeadline: 'fallbackDeadline', // "HH:MM"
+    settingsChanged: 'settingsChanged', // { [key of a setting]: seconds since 1970 }
+    // --- sync through the browser ---
+    syncEnabled: 'syncEnabled', // false if the user has switched it off in this browser
+    syncError: 'syncError', // why the last attempt failed, or SYNC_PAUSED; missing if all is well
     // --- reminder state ---
     skipDate: 'skipDate', // YYYY-MM-DD the user skipped
     snoozeUntil: 'snoozeUntil', // epoch ms
@@ -91,21 +92,16 @@ globalThis.BHML = (() => {
     reloadedFor: 'reloadedFor', // version an outdated service worker has made way for
   });
 
-  /** Keys written by earlier versions; migrated or deleted by the service worker. */
-  const LEGACY_KEYS = Object.freeze({
-    user: 'user', // plaintext login, ≤ 3.5.4
-    pass: 'pass', // plaintext password, ≤ 3.5.4
-    doneDate: 'doneDate',
-    lastNotifPersistent: 'lastNotifPersistent',
-  });
-
   const DEFAULTS = Object.freeze({
-    [KEYS.enabled]: true,
+    [KEYS.reminderEnabled]: true,
     [KEYS.reminderDays]: Object.freeze([1, 2, 3, 4, 5]), // Monday to Friday
     [KEYS.notifyAfter]: '09:00',
     [KEYS.snoozeMin]: 30,
     [KEYS.fallbackDeadline]: '12:30',
   });
+
+  /** In KEYS.syncError: another browser has a newer version, whose data this one cannot read. */
+  const SYNC_PAUSED = 'paused';
 
   const SNOOZE_MIN_RANGE = Object.freeze({ min: 1, max: 240 });
 
@@ -439,15 +435,14 @@ globalThis.BHML = (() => {
     ORIGIN,
     SITES,
     languageOf,
-    languageOfPath,
     sitePaths,
     siteUrls,
     PATHS,
     PAGE,
     URLS,
     KEYS,
-    LEGACY_KEYS,
     DEFAULTS,
+    SYNC_PAUSED,
     SNOOZE_MIN_RANGE,
     reminderDays,
     MSG,

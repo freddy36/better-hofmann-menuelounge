@@ -1,15 +1,15 @@
 /*
- * better Hofmann MenueLounge — popup: reminder settings, credential status,
- * manual check. (Unofficial extension.)
+ * better Hofmann MenueLounge — popup: reminder settings, manual check, sync,
+ * credential status. (Unofficial extension.)
  */
 
 (() => {
   'use strict';
 
   const K = BHML.KEYS;
-  const LEGACY = BHML.LEGACY_KEYS;
+  const { SETTINGS, currentSettings, changeSettings } = BHML.data;
+  const { $, prepare, onClick } = BHML.page;
   const { t } = BHML;
-  const $ = (id) => document.getElementById(id);
 
   const STATUS_BASE_MS = 2500;
   const STATUS_MS_PER_CHAR = 60;
@@ -39,15 +39,7 @@
     }
   };
 
-  /** Disables a button while its action runs, so it cannot be triggered twice. */
-  const whileBusy = (button, action) => async () => {
-    button.disabled = true;
-    try {
-      await action();
-    } finally {
-      button.disabled = false;
-    }
-  };
+  // ---- reminder settings --------------------------------------------------------------
 
   /** Weekdays in the order they are shown (Monday first), as Date#getDay() numbers. */
   const WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -88,49 +80,43 @@
       : Math.min(max, Math.max(min, minutes));
   };
 
-  const load = async () => {
-    const stored = await BHML.get([
-      K.enabled,
-      K.reminderDays,
-      K.notifyAfter,
-      K.snoozeMin,
-      K.fallbackDeadline,
-      K.credsConsent,
-      K.credentials,
-      LEGACY.pass,
-    ]);
-    const setting = (key) => stored[key] || BHML.DEFAULTS[key];
+  /** The settings as they are in the form. */
+  const readForm = () => ({
+    [K.reminderEnabled]: $('reminderEnabled').checked,
+    [K.reminderDays]: selectedDays(),
+    [K.notifyAfter]: $('notifyAfter').value || BHML.DEFAULTS[K.notifyAfter],
+    [K.snoozeMin]: clampSnooze($('snoozeMin').value),
+    [K.fallbackDeadline]: $('fallbackDeadline').value || BHML.DEFAULTS[K.fallbackDeadline],
+  });
 
-    $('enabled').checked = stored[K.enabled] !== false;
-    const days = BHML.reminderDays(stored[K.reminderDays]);
-    for (const box of dayBoxes()) box.checked = days.includes(Number(box.value));
-    $('notifyAfter').value = setting(K.notifyAfter);
-    $('snoozeMin').value = setting(K.snoozeMin);
-    $('fallbackDeadline').value = setting(K.fallbackDeadline);
+  /** The form as it was filled: only what differs from this has been changed by the user. */
+  let filledWith = {};
 
-    const hasCredentials = Boolean(stored[K.credentials] || stored[LEGACY.pass]);
-    $('credentialsState').textContent = hasCredentials
-      ? t('popupCredentialsSaved')
-      : stored[K.credsConsent] === 'declined'
-        ? t('popupCredentialsDeclined')
-        : t('popupCredentialsNone');
+  const showSettings = async () => {
+    const settings = currentSettings(await BHML.get(SETTINGS));
+    $('reminderEnabled').checked = settings[K.reminderEnabled];
+    for (const box of dayBoxes()) {
+      box.checked = settings[K.reminderDays].includes(Number(box.value));
+    }
+    $('notifyAfter').value = settings[K.notifyAfter];
+    $('snoozeMin').value = settings[K.snoozeMin];
+    $('fallbackDeadline').value = settings[K.fallbackDeadline];
+    filledWith = readForm();
   };
 
-  const save = async () => {
-    const days = selectedDays();
-    if (days.length === 0) {
+  const saveSettings = async () => {
+    const form = readForm();
+    if (form[K.reminderDays].length === 0) {
       showStatus(t('popupDaysNone'), true);
       return;
     }
-    const snoozeMin = clampSnooze($('snoozeMin').value);
-    $('snoozeMin').value = snoozeMin;
-    await BHML.set({
-      [K.enabled]: $('enabled').checked,
-      [K.reminderDays]: days,
-      [K.notifyAfter]: $('notifyAfter').value || BHML.DEFAULTS[K.notifyAfter],
-      [K.snoozeMin]: snoozeMin,
-      [K.fallbackDeadline]: $('fallbackDeadline').value || BHML.DEFAULTS[K.fallbackDeadline],
-    });
+    // The others stay as they are: another browser may have changed them in the meantime.
+    const edited = Object.fromEntries(
+      Object.entries(form).filter(([key, value]) => String(value) !== String(filledWith[key])),
+    );
+    const stored = await BHML.get([...SETTINGS, K.settingsChanged]);
+    await BHML.set(changeSettings(stored, edited));
+    await showSettings();
     showStatus(t('popupSaved'));
   };
 
@@ -148,34 +134,65 @@
     else showStatus(t('popupTestSent'));
   };
 
+  // ---- sync and backup ------------------------------------------------------------------
+
+  const showSync = async () => {
+    const stored = await BHML.get([K.syncEnabled, K.syncError]);
+    const on = stored[K.syncEnabled] !== false;
+    const error = stored[K.syncError];
+    $('syncEnabled').checked = on;
+    $('syncError').hidden = !on || !error;
+    $('syncError').textContent =
+      error === BHML.SYNC_PAUSED ? t('popupSyncPaused') : t('popupSyncError', error ?? '');
+  };
+
+  const switchSync = async () => {
+    const on = $('syncEnabled').checked;
+    await BHML.set({ [K.syncEnabled]: on });
+    await showSync();
+    showStatus(t(on ? 'popupSyncOn' : 'popupSyncOff'));
+  };
+
+  /** In a tab of its own: a popup can close as soon as a file dialog opens. */
+  const openBackup = () =>
+    chrome.tabs.create({ url: chrome.runtime.getURL('backup/backup.html'), active: true });
+
+  // ---- login data --------------------------------------------------------------------------
+
+  const showCredentials = async () => {
+    const stored = await BHML.get([K.credsConsent, K.credentials]);
+    $('credentialsState').textContent = stored[K.credentials]
+      ? t('popupCredentialsSaved')
+      : stored[K.credsConsent] === 'declined'
+        ? t('popupCredentialsDeclined')
+        : t('popupCredentialsNone');
+  };
+
   const forgetCredentials = async () => {
     if (!(await request(BHML.MSG.clearCredentials))) {
       showStatus(t('popupForgetFailed'), true);
       return;
     }
     showStatus(t('popupForgotten'));
-    await load();
+    await showCredentials();
   };
 
   // ---- start-up ---------------------------------------------------------------------
 
   const start = async () => {
-    await BHML.useLanguage(await BHML.getOne(K.siteLanguage, null));
-    document.documentElement.lang = t('uiLanguage');
-    for (const node of document.querySelectorAll('[data-i18n]')) {
-      node.textContent = t(node.dataset.i18n);
-    }
+    await prepare();
     renderDays();
     const { min, max } = BHML.SNOOZE_MIN_RANGE;
     Object.assign($('snoozeMin'), { min, max });
-    $('version').textContent = `v${chrome.runtime.getManifest().version}`;
 
-    $('save').addEventListener('click', whileBusy($('save'), save));
-    $('check').addEventListener('click', whileBusy($('check'), checkNow));
-    $('test').addEventListener('click', whileBusy($('test'), testNotification));
-    $('forget').addEventListener('click', whileBusy($('forget'), forgetCredentials));
+    onClick('save', saveSettings);
+    onClick('check', checkNow);
+    onClick('test', testNotification);
+    $('syncEnabled').addEventListener('change', switchSync);
+    onClick('backup', openBackup);
+    onClick('forget', forgetCredentials);
 
-    await load();
+    await Promise.all([showSettings(), showSync(), showCredentials()]);
   };
 
   start().catch((error) => console.warn('[bHML]', error));

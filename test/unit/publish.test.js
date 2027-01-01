@@ -26,6 +26,7 @@ import {
   readConfig,
   release,
   serviceAccountAssertion,
+  withoutKey,
   zipEntries,
 } from '../../scripts/publish-chrome-web-store.mjs';
 
@@ -51,11 +52,11 @@ const KEY = {
 
 const ENV = { CWS_PUBLISHER_ID: PUBLISHER, CWS_EXTENSION_ID: ITEM, CWS_ACCESS_TOKEN: TOKEN };
 
-/** A store package like `npm run build` makes it. */
-const packageZip = (version = '3.7.0', path = 'manifest.json') =>
+/** A package like `npm run build` makes it; `more` goes into its manifest. */
+const packageZip = (version = '3.7.0', path = 'manifest.json', more = {}) =>
   zip([
     { name: 'LICENSE', data: Buffer.from('MIT') },
-    { name: path, data: Buffer.from(JSON.stringify({ manifest_version: 3, version })) },
+    { name: path, data: Buffer.from(JSON.stringify({ manifest_version: 3, version, ...more })) },
     { name: 'background.js', data: Buffer.from('// service worker\n'.repeat(50)) },
   ]);
 
@@ -234,6 +235,20 @@ describe('store upload: reading the package', () => {
     assert.equal(entries[1].read().length, 0);
   });
 
+  test('the store gets everything but the key in the manifest', () => {
+    const contents = (file) =>
+      Object.fromEntries(zipEntries(file).map(({ name, read }) => [name, read().toString()]));
+    const built = packageZip('3.7.0', 'manifest.json', { key: 'MIIB', name: 'x' });
+    const { 'manifest.json': manifest, ...others } = contents(withoutKey(built));
+    assert.deepEqual(JSON.parse(manifest), { manifest_version: 3, version: '3.7.0', name: 'x' });
+    const { 'manifest.json': original, ...same } = contents(built);
+    assert.equal(JSON.parse(original).key, 'MIIB');
+    assert.deepEqual(others, same);
+
+    const older = packageZip(); // the releases up to 3.9.0 have none
+    assert.equal(withoutKey(older), older);
+  });
+
   test('says so when the extension folder itself was zipped', () => {
     assert.throws(
       () => packageVersion(packageZip('3.7.0', 'extension/manifest.json')),
@@ -359,6 +374,14 @@ describe('store upload: releasing', () => {
     assert.match(result.summary, /Version 3\.7\.0 is submitted \(PENDING_REVIEW\)\. .*goes live/);
     assert.match(log, /In the store: 3\.6\.0 \(PUBLISHED\)/);
     assert.match(log, /Submitted: nothing waiting/);
+  });
+
+  test('the key in the manifest stays out of the upload', async () => {
+    const zipFile = packageZip('3.7.0', 'manifest.json', { key: 'MIIB' });
+    const { store } = await run({ zipFile });
+    const { body } = store.requests.find(({ url }) => url === UPLOAD_URL);
+    assert.deepEqual(Buffer.from(body), withoutKey(zipFile));
+    assert.equal(packageVersion(Buffer.from(body)), '3.7.0');
   });
 
   test('a first automatic release works on an item that has never been published', async () => {

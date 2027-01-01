@@ -6,28 +6,46 @@
  * header and the login form is modelled on the structure of the live site as
  * captured on 2026-12-23, the cart page on 2026-12-28. All products, orders
  * and accounts are invented.
+ *
+ * The pages are the German ones; inEnglish() makes the English ones out of them.
  */
 
 export const PRODUCTS = [
-  { code: '000000000000040001', name: 'Linsen-Dal mit Reis', slug: 'Linsen-Dal', available: true },
+  {
+    code: '000000000000040001',
+    name: 'Linsen-Dal mit Reis',
+    english: 'Lentil dal with rice',
+    slug: 'Linsen-Dal',
+    available: true,
+  },
   // The catalog quotes part of the name; the order history drops the quotes.
   {
     code: '000000000000040002',
     name: "Nudelpfanne 'Gartenart' - mit Kräutern",
     historyName: 'Nudelpfanne Gartenart - mit Kräutern',
+    english: "Pasta pan 'garden style' - with herbs",
+    historyEnglish: 'Pasta pan garden style - with herbs',
     slug: 'Nudelpfanne',
     available: true,
   },
-  { code: '000000000000040003', name: 'Kartoffelsuppe', slug: 'Kartoffelsuppe', available: false },
+  {
+    code: '000000000000040003',
+    name: 'Kartoffelsuppe',
+    english: 'Potato soup',
+    slug: 'Suppe-Kartoffel',
+    available: false,
+  },
   {
     code: '000000000000040004',
     name: 'Mehrkorn-Gemüsetaler',
+    english: 'Multigrain vegetable patties',
     slug: 'Gemuesetaler',
     available: true,
   },
   {
     code: '000000000000040005',
     name: 'Käse & Lauch Suppe',
+    english: 'Cheese & leek soup',
     slug: 'Kaese-Lauch-Suppe',
     available: true,
   },
@@ -52,6 +70,25 @@ export const germanDate = (d) =>
 
 const productPath = (product) =>
   `/de_DE/Betriebsverpflegung/Hauptspeisen/${product.slug}/p/${product.code}`;
+
+/**
+ * What the site answers under /en_DE/ instead of this German page (or a part of one): `lang`,
+ * the links and the names of the dishes are different. The rest does not matter here.
+ */
+export const inEnglish = (html) =>
+  [
+    ['lang="de_DE"', 'lang="en_DE"'],
+    ['/de_DE/', '/en_DE/'],
+    ['/Betriebsverpflegung/', '/Business-Catering/'],
+    ...PRODUCTS.flatMap(({ name, english, historyName = name, historyEnglish = english }) => [
+      [name, english],
+      [historyName, historyEnglish],
+    ]),
+  ].reduce(
+    (text, [german, english]) =>
+      text.replaceAll(german, english).replaceAll(escapeHtml(german), escapeHtml(english)),
+    html,
+  );
 
 // ---- page frame ----------------------------------------------------------------------------
 
@@ -108,7 +145,7 @@ export const page = ({
   body,
   scripts = '',
 }) => `<!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
+<html lang="de_DE"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
 <style>${SITE_CSS}</style></head>
 <body class="language-de">${header({ loggedIn })}
 <main>${body}</main>

@@ -13,26 +13,24 @@
   'use strict';
 
   const K = BHML.KEYS;
-  const LEGACY = BHML.LEGACY_KEYS;
   const RESCAN_DELAY_MS = 400;
 
   const stored = await BHML.get([
     K.ratings,
-    K.nameToId,
+    K.productIds,
     K.credentials,
     K.credsConsent,
     K.siteLanguage,
-    LEGACY.pass,
   ]);
 
   // The texts follow the language of the site, which may not be the browser's.
-  const pageLanguage = BHML.ui.pageLanguage();
+  const { pageLanguage } = BHML.ui;
   if (pageLanguage && pageLanguage !== stored[K.siteLanguage]) {
     BHML.set({ [K.siteLanguage]: pageLanguage });
   }
   await BHML.useLanguage(pageLanguage ?? stored[K.siteLanguage]);
 
-  BHML.ratings.init(stored[K.ratings], stored[K.nameToId]);
+  BHML.ratings.init(stored[K.ratings], stored[K.productIds]);
   BHML.catalogButton.ensure();
 
   /** (Re)applies every in-page enhancement; safe to call any number of times. */
@@ -53,7 +51,7 @@
   BHML.order.showPendingOutcome();
 
   await BHML.login.run({
-    hasCredentials: Boolean(stored[K.credentials] || stored[LEGACY.pass]),
+    hasCredentials: Boolean(stored[K.credentials]),
     consent: stored[K.credsConsent] ?? 'ask',
   });
 })().catch((error) => console.warn('[bHML]', error));

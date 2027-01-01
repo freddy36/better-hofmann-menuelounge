@@ -53,7 +53,7 @@ describe('extension in an English Chrome', { skip }, () => {
       };
       assert.equal(await heading(), 'Order reminder', "the browser's, before the first visit");
       assert.deepEqual(await buttonsOn(ext.browser, GERMAN), ['verfügbare Artikel', 'Bestellen']);
-      assert.equal(await heading(), 'Bestell-Reminder');
+      assert.equal(await heading(), 'Bestell-Erinnerung');
       assert.deepEqual(await buttonsOn(ext.browser, ENGLISH), ['Available items', 'Order now']);
       assert.equal(await heading(), 'Order reminder');
     } finally {

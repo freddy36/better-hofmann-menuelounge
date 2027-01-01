@@ -40,7 +40,14 @@ Was sie kann:
 • Eigene Bewertungen
   Daumen hoch / neutral / „nicht nochmal“ an jedem Menü, in den Produktlisten und in der
   Bestellhistorie. Menüs mit „nicht nochmal“ werden in den Listen rot umrahmt. Die
-  Bewertungen sind deine privaten Notizen und verlassen deinen Browser nicht.
+  Bewertungen sind deine privaten Notizen.
+
+• In all deinen Browsern dasselbe
+  Bewertungen und Erinnerungseinstellungen werden über dein Browser-Konto mit deinen anderen
+  Browsern abgeglichen (Chrome: Google-Konto, Edge: Microsoft-Konto), wenn der Abgleich für
+  Erweiterungen dort eingeschaltet ist. Im Popup lässt sich das ausschalten. Zugangsdaten
+  werden nie abgeglichen. Außerdem kannst du Bewertungen und Einstellungen als Datei sichern
+  und wieder importieren.
 
 • Kleine Helfer
   Schaltfläche „verfügbare Artikel“ in der Kopfzeile; die Bestellhistorie zeigt alle
@@ -52,9 +59,11 @@ Was sie kann:
   menuelounge.com verwendet. Im Popup jederzeit löschbar. Ohne Zustimmung funktionieren
   alle anderen Funktionen weiterhin.
 
-Datenschutz: Alles bleibt auf deinem Gerät. Die Erweiterung spricht ausschließlich mit
-menuelounge.com, es gibt keine Analyse- oder Werbedienste und keine Übertragung an den
-Entwickler oder Dritte.
+Datenschutz: Die Erweiterung spricht ausschließlich mit menuelounge.com. Es gibt keinen
+Server des Entwicklers, keine Analyse- oder Werbedienste und keine Übertragung an den
+Entwickler. Deine Daten bleiben in deinem Browser; nur Bewertungen und
+Erinnerungseinstellungen gleicht dein Browser über dein eigenes Konto ab, solange du das nicht
+ausschaltest.
 
 Quelltext (MIT-Lizenz) und Fehlermeldungen: https://github.com/freddy36/better-hofmann-menuelounge
 ```
@@ -82,8 +91,13 @@ What it does:
 
 • Personal ratings
   Thumbs up / neutral / "not again" on every menu, in the product lists and in the order
-  history. Menus marked "not again" get a red frame. Ratings are your private notes and
-  never leave your browser.
+  history. Menus marked "not again" get a red frame. Ratings are your private notes.
+
+• The same in all your browsers
+  Ratings and reminder settings are synced with your other browsers through your browser
+  account (Google in Chrome, Microsoft in Edge) if sync for extensions is on there. You can
+  switch that off in the popup. Login data is never synced. You can also save ratings and
+  settings to a file and import them again.
 
 • Small helpers
   An "Available items" shortcut in the header; the order history shows all orders of the
@@ -94,9 +108,10 @@ What it does:
   to sign you in to menuelounge.com automatically. You can delete it in the popup at any
   time. Everything else works without it.
 
-Privacy: everything stays on your device. The extension talks to menuelounge.com only;
-there are no analytics or advertising services and nothing is sent to the developer or
-third parties.
+Privacy: the extension talks to menuelounge.com only. There is no developer server, no
+analytics or advertising service, and nothing is sent to the developer. Your data stays in
+your browser; only ratings and reminder settings are synced by your browser through your own
+account, unless you switch that off.
 
 Source code (MIT licence) and bug reports: https://github.com/freddy36/better-hofmann-menuelounge
 ```
@@ -132,7 +147,9 @@ can be checked), and a test notification the user can trigger from the popup.
 
 ```
 Stores the user's reminder settings, their personal menu ratings and, only after explicit
-consent, their menuelounge.com login in encrypted form. All of it stays on the device.
+consent, their menuelounge.com login in encrypted form. Settings and ratings (product number,
+rating, time) are also kept in chrome.storage.sync so that they are the same in all of the
+user's browsers; this can be switched off in the popup. The login always stays on the device.
 ```
 
 **Host permission: https://menuelounge.com/***
@@ -156,7 +173,8 @@ Tick:
   they agree in the in-page dialog. Stored encrypted on the device, sent only to
   menuelounge.com's own login form.
 - **Website content**: the user's order history and product names on menuelounge.com are
-  read to detect today's order and to attach ratings.
+  read to detect today's order and to attach ratings. The product numbers of rated dishes are
+  synced through the user's own browser account (`chrome.storage.sync`).
 
 Leave everything else unticked. Certify all three statements (no sale or transfer to third
 parties outside the approved use cases, no use unrelated to the single purpose, no use for
@@ -184,6 +202,10 @@ Without an account you can verify:
 With an account, product tiles additionally show the rating controls and the "Order now"
 button, and the order history shows ratings per order.
 
+Ratings and reminder settings are synced through chrome.storage.sync unless the switch "Sync
+with my other browsers" in the popup is turned off.
+
 The extension loads no remote code and sends no data anywhere except to menuelounge.com
-itself. Source: https://github.com/freddy36/better-hofmann-menuelounge
+itself and, as just described, to chrome.storage.sync.
+Source: https://github.com/freddy36/better-hofmann-menuelounge
 ```

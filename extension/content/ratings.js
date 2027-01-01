@@ -1,69 +1,53 @@
 /*
  * better Hofmann MenueLounge — personal menu ratings (content script).
  *
- * Adds a good / neutral / "not again" control to every product tile and to
- * every line of the order history. Ratings are the user's private notes and
- * only ever stored in chrome.storage.local.
+ * Adds a small thumbs-up / neutral / thumbs-down control to product tiles and to
+ * every line of the order history. Ratings are the user's private notes; how
+ * they are stored is described in data.js.
  *
- * Ratings are keyed by product ID. The order history only shows product names
- * (and spells some differently from the catalog), so names are mapped to IDs:
- * from catalog tiles as they are seen, and otherwise from the "Bestelldetails"
- * popup of an order. Until an ID is known a rating is kept under the
- * normalized name and moved to the ID later.
+ * A rating belongs to a product ID. Product tiles carry it, the order history
+ * only has names: there, the control is switched off until the ID is known. It
+ * comes from a table of names seen on tiles before, else from the order's
+ * details popup, which links to the product. The site calls a dish differently
+ * in German and in English, so each language has its own table. Names are
+ * stored nowhere else.
  */
 
 BHML.ratings = (() => {
   'use strict';
 
   const K = BHML.KEYS;
-  const { t } = BHML;
-  const { el } = BHML.ui;
+  const { data, t } = BHML;
+  const { RATING } = BHML.data;
+  const { el, pageLanguage } = BHML.ui;
 
   const OPTIONS = Object.freeze([
-    { value: 'good', icon: 'glyphicon-thumbs-up', label: 'ratingGood' },
-    { value: 'neutral', icon: 'glyphicon-minus', label: 'ratingNeutral' },
-    { value: 'bad', icon: 'glyphicon-thumbs-down', label: 'ratingBad' },
+    { rating: RATING.good, icon: 'glyphicon-thumbs-up', label: 'ratingGood' },
+    { rating: RATING.neutral, icon: 'glyphicon-minus', label: 'ratingNeutral' },
+    { rating: RATING.bad, icon: 'glyphicon-thumbs-down', label: 'ratingBad' },
   ]);
 
   const TILE = '.product__item, .carousel__item';
   const WIDGET = '.bhml-rate';
   const DETAILS_LINK = '.js-display-details-order, [data-link*="searchOrderPopup" i]';
   const PRODUCT_LINK = /\/p\/(\d{3,})/;
+  const LOOKUP_ATTEMPTS = 3;
   const LOOKUP_PAUSE_MS = 150; // be gentle with the server
   const SAVE_DELAY_MS = 250;
 
-  /** @type {Record<string, {r: string, name: string}>} keyed by product ID or name key */
+  /** @type {Record<string, [number|null, number]>} product ID → [rating, time], see data.js */
   let ratings = {};
-  /** @type {Record<string, string>} name key → product ID */
+  /** Which table this page belongs to (German when unknown, like the paths in shared.js). */
+  const language = pageLanguage ?? 'de';
+  /** @type {Record<string, string>} that table: normalized name → product ID */
   let productIds = {};
 
-  // ---- model ---------------------------------------------------------------------------
+  const nameKey = (name) => name.trim().toLowerCase().replace(/\s+/g, ' ');
+  const lettersOf = (name) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
-  const nameKey = (name) => (name ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
-  const own = (map, key) => (key && Object.hasOwn(map, key) ? map[key] : undefined);
-
-  const productIdFor = (name) => own(productIds, nameKey(name)) ?? '';
-
-  /** Current rating: by product ID when known, else by a name-keyed entry. */
-  const ratingOf = (code, name) => (own(ratings, code) ?? own(ratings, nameKey(name)))?.r ?? null;
-
-  /** Sets (or with `null` clears) a rating in `map`, preferring the product ID as key. */
-  const applyRating = (map, code, name, value) => {
-    const byName = nameKey(name);
-    const key = code || byName;
-    if (!key) return;
-    if (value === null) delete map[key];
-    else map[key] = { r: value, name: name.trim() };
-    if (code) delete map[byName]; // a name-keyed leftover is now redundant
-  };
-
-  /** Moves a name-keyed rating in `map` to the product ID. Returns whether it changed. */
-  const adoptProductId = (map, name, code) => {
-    const byName = nameKey(name);
-    if (!Object.hasOwn(map, byName) || Object.hasOwn(map, code)) return false;
-    map[code] = { r: map[byName].r, name: name.trim() };
-    delete map[byName];
-    return true;
+  const productIdFor = (name) => {
+    const key = nameKey(name);
+    return Object.hasOwn(productIds, key) ? productIds[key] : '';
   };
 
   // ---- persistence -------------------------------------------------------------------------
@@ -85,48 +69,49 @@ BHML.ratings = (() => {
     return writes;
   };
 
-  /** @type {Map<string, {name: string, code: string}>} mappings learned but not yet saved */
+  /** @type {Map<string, string>} what has been added to `productIds` but is not stored yet */
   const unsaved = new Map();
   let saveTimer = null;
 
   const saveLearnedIds = () => {
-    const batch = [...unsaved.values()];
+    const learned = Object.fromEntries(unsaved);
     unsaved.clear();
-    if (batch.length === 0) return;
-    updateStored(K.nameToId, (stored) => {
-      for (const { name, code } of batch) stored[nameKey(name)] = code;
+    updateStored(K.productIds, (stored) => {
+      stored[language] = { ...stored[language], ...learned };
     });
-    updateStored(K.ratings, (stored) =>
-      batch.map(({ name, code }) => adoptProductId(stored, name, code)).some(Boolean),
-    );
   };
 
-  /** Remembers which product ID a name belongs to and upgrades what depends on it. */
-  const learnProductId = (name, code) => {
+  /** Remembers which product ID a name on this page (or in one of its popups) belongs to. */
+  const learnProductId = (name, productId) => {
+    if (!productId || productIdFor(name) === productId) return;
     const key = nameKey(name);
-    if (!key || !code || own(productIds, key) === code) return;
-    productIds[key] = code;
-    adoptProductId(ratings, name, code);
-    for (const widget of document.querySelectorAll(WIDGET)) {
-      if (widget.dataset.nameKey === key) widget.dataset.code = code;
-    }
-    unsaved.set(key, { name, code });
+    productIds[key] = productId;
+    unsaved.set(key, productId);
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveLearnedIds, SAVE_DELAY_MS);
   };
 
-  const setRating = (code, name, value) => {
-    applyRating(ratings, code, name, value);
+  const setRating = (productId, rating) => {
+    const entry = data.newRating(ratings, productId, rating);
+    ratings[productId] = entry;
     repaint();
-    return updateStored(K.ratings, (stored) => applyRating(stored, code, name, value));
+    // By now, a later one may have arrived from another tab or browser.
+    updateStored(K.ratings, (stored) => data.addEntry(stored, productId, entry));
   };
 
   // ---- the control ---------------------------------------------------------------------------
 
+  /** @type {WeakMap<Element, string>} control without a product ID → name of its dish */
+  const unidentified = new WeakMap();
+
   const paint = (widget) => {
-    const rating = ratingOf(widget.dataset.code, widget.dataset.name);
+    widget.dataset.code ||= productIdFor(unidentified.get(widget));
+    const { code } = widget.dataset;
+    const rating = data.ratingOf(ratings, code);
     for (const button of widget.querySelectorAll('.bhml-rate__btn')) {
-      button.setAttribute('aria-pressed', String(button.dataset.value === rating));
+      button.disabled = !code;
+      button.title = code ? button.getAttribute('aria-label') : t('ratingUnknownProduct');
+      button.setAttribute('aria-pressed', String(Number(button.dataset.rating) === rating));
     }
     return rating;
   };
@@ -135,27 +120,26 @@ BHML.ratings = (() => {
   const repaint = () => {
     for (const widget of document.querySelectorAll(WIDGET)) {
       const rating = paint(widget);
-      widget.closest(TILE)?.classList.toggle('bhml-tile--disliked', rating === 'bad');
+      widget.closest(TILE)?.classList.toggle('bhml-tile--disliked', rating === RATING.bad);
     }
   };
 
-  /** A three-button control bound to a product ID (and its name as fallback). */
-  const buildWidget = (code, name) => {
+  /** A three-button control bound to a product ID, or to a name until the ID is known. */
+  const buildWidget = (productId, name) => {
     const widget = el(
       'span',
       {
         className: 'bhml-rate',
         role: 'group',
-        dataset: { code: code || '', name: name.trim(), nameKey: nameKey(name) },
-        aria: { label: t('ratingGroupLabel', name.trim()) },
+        dataset: { code: productId },
+        aria: { label: t('ratingGroupLabel', name) },
       },
-      OPTIONS.map(({ value, icon, label }) =>
+      OPTIONS.map(({ rating, icon, label }) =>
         el('button', {
           className: `bhml-rate__btn glyphicon ${icon}`,
           type: 'button',
-          title: t(label),
-          dataset: { value },
-          aria: { label: t(label), pressed: 'false' },
+          dataset: { rating },
+          aria: { label: t(label) },
         }),
       ),
     );
@@ -164,14 +148,11 @@ BHML.ratings = (() => {
       if (!button) return;
       event.preventDefault();
       event.stopPropagation(); // tiles are clickable themselves
-      const { code: currentCode, name: currentName } = widget.dataset;
-      const { value } = button.dataset;
-      setRating(
-        currentCode,
-        currentName,
-        ratingOf(currentCode, currentName) === value ? null : value,
-      );
+      const { code } = widget.dataset;
+      const rating = Number(button.dataset.rating);
+      setRating(code, data.ratingOf(ratings, code) === rating ? null : rating);
     });
+    if (!productId) unidentified.set(widget, name);
     paint(widget);
     return widget;
   };
@@ -208,7 +189,7 @@ BHML.ratings = (() => {
   /** Product ID from the add-to-cart form, else from a ".../p/<id>" link. */
   const productCode = (tile) => {
     const fromForm = tile.querySelector('form.add_to_cart_form [name="productCodePost"]')?.value;
-    if (fromForm) return fromForm;
+    if (data.isProductId(fromForm)) return fromForm;
     for (const link of tile.querySelectorAll('a[href*="/p/"]')) {
       const match = PRODUCT_LINK.exec(link.getAttribute('href') ?? '');
       if (match) return match[1];
@@ -223,7 +204,7 @@ BHML.ratings = (() => {
       const name = productName(tile);
       if (!name) continue;
       const code = productCode(tile);
-      if (code) learnProductId(name, code);
+      learnProductId(name, code);
 
       tile.classList.add('bhml-tile');
       if (getComputedStyle(tile).position === 'static') tile.classList.add('bhml-anchor');
@@ -241,16 +222,19 @@ BHML.ratings = (() => {
 
   // ---- order history -------------------------------------------------------------------------------
 
-  /** @type {Map<string, string>} details URL → article name still lacking a product ID */
-  const lookups = new Map();
+  /** @type {{link: string, name: string, attempt: number}[]} names still lacking a product ID */
+  const lookups = [];
   let lookingUp = false;
 
-  /** Reads product IDs from an order's "Bestelldetails" popup. */
+  /**
+   * Reads product IDs from an order's "Bestelldetails" popup.
+   * @returns {Promise<boolean>} whether the popup could be read
+   */
   const lookUpProductId = async (name, link) => {
     const url = new URL(link, location.href);
-    if (url.origin !== location.origin) return;
+    if (url.origin !== location.origin) return true;
     const html = await BHML.fetchHtml(url.href);
-    if (html === null) return; // stays unresolved; retried on the next visit
+    if (html === null) return false;
     const found = [];
     for (const anchor of new DOMParser()
       .parseFromString(html, 'text/html')
@@ -259,26 +243,28 @@ BHML.ratings = (() => {
       if (match) found.push({ code: match[1], linkText: anchor.textContent.trim() });
     }
     for (const { code, linkText } of found) if (linkText) learnProductId(linkText, code);
-    // The history may spell the name differently; with a single product it is unambiguous.
-    const codes = new Set(found.map(({ code }) => code));
-    if (!productIdFor(name) && codes.size === 1) learnProductId(name, [...codes][0]);
+    // The history may spell the name differently, for example without its quotation marks.
+    const sameName = found.find(({ linkText }) => lettersOf(linkText) === lettersOf(name));
+    const isOnlyOne = new Set(found.map(({ code }) => code)).size === 1;
+    learnProductId(name, sameName?.code ?? (isOnlyOne ? found[0].code : ''));
+    return true;
   };
 
   const runLookups = async () => {
     if (lookingUp) return;
     lookingUp = true;
     try {
-      while (lookups.size > 0) {
-        const [link, name] = lookups.entries().next().value;
-        lookups.delete(link);
+      while (lookups.length > 0) {
+        const { link, name, attempt } = lookups.shift();
         if (productIdFor(name)) continue;
-        await lookUpProductId(name, link).catch(() => {});
-        await new Promise((resolve) => setTimeout(resolve, LOOKUP_PAUSE_MS));
+        const done = await lookUpProductId(name, link).catch(() => true);
+        if (!done && attempt < LOOKUP_ATTEMPTS) lookups.push({ link, name, attempt: attempt + 1 });
+        repaint();
+        await new Promise((resolve) => setTimeout(resolve, LOOKUP_PAUSE_MS * attempt));
       }
     } finally {
       lookingUp = false;
     }
-    repaint();
   };
 
   /** Index of the article column in the order grid, or -1. */
@@ -324,31 +310,31 @@ BHML.ratings = (() => {
       }
 
       const link = row.querySelector(DETAILS_LINK)?.getAttribute('data-link');
-      if (!code && link) lookups.set(link, name);
+      if (!code && link) lookups.push({ link, name, attempt: 1 });
     }
     runLookups();
   };
 
   // ---- start-up ----------------------------------------------------------------------------------------
 
-  /** @param {object} [storedRatings] @param {object} [storedProductIds] */
+  /** @param {object} [storedRatings] @param {object} [storedProductIds] of all languages */
   const init = (storedRatings, storedProductIds) => {
     ratings = storedRatings ?? {};
-    productIds = storedProductIds ?? {};
+    productIds = { ...storedProductIds?.[language] };
 
-    // Keep this tab in step with changes made in other tabs.
+    // Keep this tab in step with changes made in other tabs and, through sync, other browsers.
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
-      if (changes[K.nameToId]) {
-        productIds = { ...changes[K.nameToId].newValue };
-        for (const [key, { code }] of unsaved) productIds[key] = code;
+      if (changes[K.productIds]) {
+        productIds = {
+          ...changes[K.productIds].newValue?.[language],
+          ...Object.fromEntries(unsaved),
+        };
       }
-      if (changes[K.ratings]) {
-        ratings = changes[K.ratings].newValue ?? {};
-        repaint();
-      }
+      if (changes[K.ratings]) ratings = changes[K.ratings].newValue ?? {};
+      if (changes[K.productIds] || changes[K.ratings]) repaint();
     });
   };
 
-  return { init, annotateCatalog, annotateOrders, ratingOf };
+  return { init, annotateCatalog, annotateOrders };
 })();

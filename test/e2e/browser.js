@@ -50,10 +50,13 @@ export const findChrome = () => CANDIDATES.find((path) => path && existsSync(pat
  * @param {string} [options.dir] the extension's folder
  * @param {string} [options.profile] a profile to be used for several starts, as in real life;
  *   whoever passes it deletes it
+ * @param {string} [options.account] plays the account the user is signed in to: a file in which
+ *   Chrome's own sync keeps what it would otherwise send to Google (its "local sync backend").
+ *   Browsers that share one sync with each other, but have to run one after the other.
  */
 export const launchWithExtension = async (
   sitePort,
-  { language = 'de_DE', dir = EXTENSION_DIR, profile: keptProfile } = {},
+  { language = 'de_DE', dir = EXTENSION_DIR, profile: keptProfile, account } = {},
 ) => {
   const executablePath = findChrome();
   if (!executablePath) throw new Error('No Chrome found; set CHROME_PATH.');
@@ -66,6 +69,7 @@ export const launchWithExtension = async (
     // A list installs the extension afresh, which a second start must not do.
     enableExtensions: keptProfile ? true : [dir],
     userDataDir: profile,
+    ignoreDefaultArgs: account ? ['--disable-sync'] : [],
     defaultViewport: { width: 1366, height: 900 },
     protocolTimeout: 30000,
     // On Linux the UI language comes from the environment, not from --lang.
@@ -77,6 +81,7 @@ export const launchWithExtension = async (
       `--host-rules=MAP menuelounge.com 127.0.0.1:${sitePort}`,
       `--lang=${language.replace('_', '-')}`,
       ...(keptProfile ? [`--load-extension=${dir}`] : []),
+      ...(account ? ['--enable-local-sync-backend', `--local-sync-backend-dir=${account}`] : []),
     ],
   });
 

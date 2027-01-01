@@ -17,6 +17,8 @@
 (() => {
   'use strict';
 
+  const LANGUAGE = document.documentElement.lang; // "de_DE" or "en_DE", as in the paths
+
   // ---- a jQuery lookalike ---------------------------------------------------------------
 
   class Wrapped {
@@ -110,7 +112,7 @@
       const rows = dataSource.view();
       const cell = (order, field) =>
         field === 'product'
-          ? `<div class='row'><div class='col-xs-1' style='display: inline-block;'><a href='#' data-link='/de_DE/my-account/orders/searchOrderPopup/${order.orderNumber}' class='js-display-details-order' data-cbox-title='Bestelldetails anzeigen'><span class='glyphicon glyphicon-zoom-in'></span></a></div> <div class='col-xs-9' style='display: inline-block;'>${escapeHtml(order.product)}</div></div>`
+          ? `<div class='row'><div class='col-xs-1' style='display: inline-block;'><a href='#' data-link='/${LANGUAGE}/my-account/orders/searchOrderPopup/${order.orderNumber}' class='js-display-details-order' data-cbox-title='Bestelldetails anzeigen'><span class='glyphicon glyphicon-zoom-in'></span></a></div> <div class='col-xs-9' style='display: inline-block;'>${escapeHtml(order.product)}</div></div>`
           : field === 'action'
             ? ''
             : escapeHtml(order[field]);
@@ -171,7 +173,7 @@
     }
 
     document.getElementById('hmmMonthAndYearDate').addEventListener('change', async (event) => {
-      const response = await fetch(`/de_DE/my-account/orders/${event.target.value}`, {
+      const response = await fetch(`/${LANGUAGE}/my-account/orders/${event.target.value}`, {
         method: 'POST',
       });
       const text = await response.text();

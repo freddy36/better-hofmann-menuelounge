@@ -182,7 +182,7 @@ BHML.reminder = (() => {
   };
 
   const SETTINGS_AND_STATE = [
-    K.enabled,
+    K.reminderEnabled,
     K.reminderDays,
     K.notifyAfter,
     K.snoozeMin,
@@ -200,7 +200,7 @@ BHML.reminder = (() => {
     const today = BHML.ymd(now);
 
     // Nothing below may show a notification, so nothing needs to be requested either.
-    if (state[K.enabled] === false) return CHECK.disabled;
+    if (state[K.reminderEnabled] === false) return CHECK.disabled;
     if (!BHML.reminderDays(state[K.reminderDays]).includes(now.getDay())) return CHECK.dayOff;
     if (state[K.skipDate] === today) return CHECK.skipped;
     if ((state[K.snoozeUntil] || 0) > now.getTime()) return CHECK.snoozed;

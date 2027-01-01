@@ -54,7 +54,7 @@ const setUp = ({ storage = {}, cart = EMPTY_CART, orders = [] } = {}) => {
 
 describe('reminder check: when it stays quiet', () => {
   test('switched off', async () => {
-    const { reminder, CHECK, calls } = setUp({ storage: { enabled: false } });
+    const { reminder, CHECK, calls } = setUp({ storage: { reminderEnabled: false } });
     assert.equal(await reminder.check(TODAY), CHECK.disabled);
     assert.equal(calls.length, 0, 'no request when nothing will be shown');
   });
@@ -148,7 +148,7 @@ describe('reminder check: weekdays', () => {
   });
 
   test('"switched off" wins over the weekday', async () => {
-    const { reminder, CHECK } = setUp({ storage: { enabled: false } });
+    const { reminder, CHECK } = setUp({ storage: { reminderEnabled: false } });
     assert.equal(await reminder.check(SATURDAY), CHECK.disabled);
   });
 });
@@ -209,7 +209,7 @@ describe('reminder check: signed out', () => {
 
   test('stays quiet when it would not remind anyway', async () => {
     const quiet = [
-      [{ enabled: false }, TODAY, 'disabled'],
+      [{ reminderEnabled: false }, TODAY, 'disabled'],
       [{}, SATURDAY, 'dayOff'],
       [{ skipDate: '2026-12-23' }, TODAY, 'skipped'],
       [{ snoozeUntil: at(10, 30).getTime() }, TODAY, 'snoozed'],

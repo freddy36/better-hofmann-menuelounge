@@ -115,6 +115,9 @@
     "message": "Eigene Bewertung: $NAME$",
     "placeholders": { "name": { "content": "$1" } }
   },
+  "ratingUnknownProduct": {
+    "message": "Lässt sich (noch) nicht bewerten: Die Produkt-ID ist nicht bekannt."
+  },
 
   "consentTitle": {
     "message": "better Hofmann MenueLounge (inoffizielle Erweiterung)"
@@ -182,23 +185,23 @@
     "message": "Jetzt anmelden"
   },
   "notifyTestMessage": {
-    "message": "Test-Benachrichtigung – Benachrichtigungen funktionieren. (Inoffiziell)"
+    "message": "Test-Benachrichtigung – Benachrichtigungen funktionieren."
   },
 
   "popupUnofficial": {
     "message": "Inoffiziell – nicht von Hofmann Menü-Manufaktur"
   },
   "popupReminderHeading": {
-    "message": "Bestell-Reminder"
+    "message": "Bestell-Erinnerung"
   },
   "popupEnabled": {
-    "message": "Reminder aktiv"
+    "message": "Erinnerung aktiv"
   },
   "popupDays": {
     "message": "Erinnern an"
   },
   "popupDaysNone": {
-    "message": "Bitte mindestens einen Wochentag auswählen – oder den Reminder ausschalten."
+    "message": "Bitte mindestens einen Wochentag auswählen – oder die Erinnerung ausschalten."
   },
   "weekdaysShort": {
     "message": "So,Mo,Di,Mi,Do,Fr,Sa",
@@ -266,6 +269,33 @@
   "popupTestSent": {
     "message": "Benachrichtigung gesendet – erscheint sie nicht, bitte Benachrichtigungen für den Browser im Betriebssystem erlauben."
   },
+
+  "popupSyncHeading": {
+    "message": "Abgleich und Sicherung"
+  },
+  "popupSync": {
+    "message": "Mit meinen anderen Browsern abgleichen"
+  },
+  "popupSyncHint": {
+    "message": "Bewertungen und Erinnerungseinstellungen, über dein Browser-Konto (Chrome: Google, Edge: Microsoft). Der Abgleich für Erweiterungen muss dort eingeschaltet sein. Zugangsdaten werden nie abgeglichen."
+  },
+  "popupSyncError": {
+    "message": "Der letzte Abgleich ist fehlgeschlagen: $REASON$",
+    "placeholders": { "reason": { "content": "$1" } }
+  },
+  "popupSyncPaused": {
+    "message": "Der Abgleich ruht: Ein anderer deiner Browser hat eine neuere Version der Erweiterung. Nach dem Update hier geht es weiter."
+  },
+  "popupSyncOn": {
+    "message": "Abgleich eingeschaltet."
+  },
+  "popupSyncOff": {
+    "message": "Abgleich ausgeschaltet. Dieser Browser sendet und übernimmt nichts mehr."
+  },
+  "popupBackup": {
+    "message": "Exportieren / importieren …"
+  },
+
   "popupForgotten": {
     "message": "Zugangsdaten gelöscht – beim nächsten Login wird neu gefragt."
   },
@@ -273,8 +303,66 @@
     "message": "Zugangsdaten konnten nicht gelöscht werden."
   },
 
+  "backupTitle": {
+    "message": "Exportieren und importieren"
+  },
+  "backupIntro": {
+    "message": "Die Datei enthält deine Bewertungen und Erinnerungseinstellungen, aber keine Zugangsdaten. Du kannst sie als Sicherung aufheben oder in einem anderen Browser importieren."
+  },
+  "backupExportHeading": {
+    "message": "Exportieren"
+  },
+  "backupCount": {
+    "message": "Bewertungen in diesem Browser: $COUNT$",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "backupExport": {
+    "message": "Datei speichern"
+  },
+  "backupExported": {
+    "message": "Gespeichert als $NAME$.",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "backupImportHeading": {
+    "message": "Importieren"
+  },
+  "backupImportHint": {
+    "message": "Bewertungen aus der Datei kommen zu den vorhandenen hinzu, es wird keine gelöscht. Ist ein Gericht hier und in der Datei verschieden bewertet, gilt die spätere Bewertung. Die Erinnerungseinstellungen werden aus der Datei übernommen."
+  },
+  "backupImport": {
+    "message": "Datei auswählen …"
+  },
+  "backupAdded": {
+    "message": "Hinzugefügte Bewertungen: $COUNT$",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "backupChanged": {
+    "message": "Geänderte Bewertungen: $COUNT$",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "backupUnchanged": {
+    "message": "Unveränderte Bewertungen: $COUNT$",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "backupUnreadable": {
+    "message": "Nicht lesbare Einträge (ausgelassen): $COUNT$",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "backupSettingsTaken": {
+    "message": "Erinnerungseinstellungen: übernommen"
+  },
+  "backupSettingsSame": {
+    "message": "Erinnerungseinstellungen: unverändert"
+  },
+  "backupNotOurs": {
+    "message": "Das ist keine Datei, die diese Erweiterung exportiert hat. Es wurde nichts geändert."
+  },
+  "backupNewer": {
+    "message": "Die Datei stammt aus einer neueren Version der Erweiterung. Bitte erst die Erweiterung aktualisieren. Es wurde nichts geändert."
+  },
+
   "checkResult_disabled": {
-    "message": "Der Reminder ist ausgeschaltet."
+    "message": "Die Erinnerung ist ausgeschaltet."
   },
   "checkResult_dayOff": {
     "message": "Heute ist kein Erinnerungstag."

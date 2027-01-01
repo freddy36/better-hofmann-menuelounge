@@ -4,16 +4,24 @@
  * UNOFFICIAL extension. NOT developed by or affiliated with the operators of
  * MenueLounge / Hofmann Menü-Manufaktur GmbH.
  *
- * Wires browser events to the two background features:
+ * Wires browser events to the three background features:
  *   - background/reminder.js: "already ordered?" check + OS notifications
+ *   - background/sync.js:     ratings and settings in all browsers of the user
  *   - background/vault.js:    encrypted storage of the optional auto-login data
  */
 
 'use strict';
-importScripts('shared.js', 'background/vault.js', 'background/reminder.js');
+importScripts(
+  'shared.js',
+  'data.js',
+  'background/migrate.js',
+  'background/vault.js',
+  'background/reminder.js',
+  'background/sync.js',
+);
 
 /** The version of this file; scripts/sync-version.mjs keeps it equal to the manifest's. */
-const VERSION = '3.9.0';
+const VERSION = '3.10.0';
 
 const ALARM = 'bhml-check';
 const CHECK_EVERY_MIN = 10;
@@ -30,19 +38,6 @@ async function ensureAlarm() {
     periodInMinutes: CHECK_EVERY_MIN,
     when: Date.now() + FIRST_CHECK_DELAY_MS,
   });
-}
-
-/** Fills in missing settings and brings data of earlier versions up to date. */
-async function onInstalledOrUpdated() {
-  const current = await BHML.get(Object.keys(BHML.DEFAULTS));
-  const missing = Object.fromEntries(
-    Object.entries(BHML.DEFAULTS).filter(([key]) => !Object.hasOwn(current, key)),
-  );
-  if (Object.keys(missing).length > 0) await BHML.set(missing);
-
-  await BHML.remove([BHML.LEGACY_KEYS.doneDate, BHML.LEGACY_KEYS.lastNotifPersistent]);
-  await BHML.vault.migrateLegacy();
-  await ensureAlarm();
 }
 
 /**
@@ -115,7 +110,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 // ---- browser events (listeners must be registered synchronously) -----------------------------
 
 chrome.runtime.onInstalled.addListener(() => {
-  onInstalledOrUpdated().catch(report);
+  ensureAlarm().catch(report);
 });
 chrome.runtime.onStartup.addListener(() => {
   ensureAlarm().catch(report);
@@ -129,6 +124,14 @@ chrome.notifications.onButtonClicked.addListener((id, buttonIndex) => {
 chrome.notifications.onClicked.addListener((id) => {
   BHML.reminder.onClicked(id).catch(report);
 });
+chrome.storage.onChanged.addListener((changes, area) => {
+  upToDate.then(() => BHML.sync.onChanged(changes, area));
+});
 
 ensureAlarm().catch(report);
 reloadIfOutdated().catch(report);
+/** Data of earlier versions have to be brought up to date before anything is synced. */
+const upToDate = BHML.migrate.run().catch(report);
+// What came from other browsers while this worker was not running has not always been
+// announced by an event.
+upToDate.then(BHML.sync.run);

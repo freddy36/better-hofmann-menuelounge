@@ -27,7 +27,12 @@ Before your first visit they use the browser's language.
   never orders twice for the same day or for any other day than today.
 - **Personal ratings.** 👍 good / – neutral / 👎 not again on every product tile and
   every line of the order history. Menus you marked 👎 get a red frame in the listings.
-  Ratings are your private notes; they never leave your browser.
+  Ratings are your private notes.
+- **The same in all your browsers.** Ratings and reminder settings are synced through your
+  browser account (Google in Chrome, Microsoft in Edge) if sync for extensions is on there.
+  The stored login never is. A switch in the popup turns it off.
+- **Export and import** of ratings and settings as a file: as a backup, or to take them to a
+  browser of another brand.
 - **"Available items"** shortcut in the header, and the order history shows **all**
   orders of the month instead of ten per page.
 - **Stay signed in (optional).** After you agree in a dialog, your login is stored
@@ -49,14 +54,21 @@ Before your first visit they use the browser's language.
 To update such a copy, replace the files in that folder and press the extension's reload
 button on `chrome://extensions`.
 
+An unpacked copy has the same ID as the version from the store (`key` in `manifest.json`), so
+they sync with each other. A browser can only have one of the two: the copy takes the place of
+the store version and goes on with its data. To go back, export your data, remove the copy,
+install the extension from the store and import the file.
+
 Works in Chrome 111+ and other Chromium browsers (Edge, Brave, …). Allow notifications for
 the browser in your operating system, otherwise reminders cannot appear.
 
 ## Privacy in one paragraph
 
-Everything stays on your device. The extension talks to menuelounge.com only, with your own
-session, and sends nothing to its author or anyone else: no analytics, no remote code.
-Details, including what is stored and how to delete it, are in [PRIVACY.md](PRIVACY.md).
+The extension talks to menuelounge.com only, with your own session, and sends nothing to its
+author: no server, no analytics, no remote code. Your data stays in your browser, except that
+the browser syncs ratings and reminder settings through your own browser account unless you
+switch that off. Details, including what is stored and how to delete it, are in
+[PRIVACY.md](PRIVACY.md).
 
 ## How it works
 
@@ -64,17 +76,23 @@ Details, including what is stored and how to delete it, are in [PRIVACY.md](PRIV
 | --------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Service worker  | `background.js`, `background/reminder.js` | Every 10 minutes on the chosen weekdays: read the cart deadline and the order history with plain requests (no tab is opened), decide, notify |
 |                 | `background/vault.js`                     | AES-GCM encryption of the optional login; the key is a non-extractable `CryptoKey` in the extension's IndexedDB                              |
+|                 | `background/sync.js`                      | Keeps `chrome.storage.local` and `chrome.storage.sync` in step                                                                               |
+|                 | `background/migrate.js`                   | Converts data of versions before 3.10.0; to be removed after February 1, 2027                                                                |
 | Content scripts | `content/*.js`, `content/content.css`     | Ratings, "Order now" buttons, header shortcut, sign-in help on menuelounge.com pages                                                         |
 |                 | `content/page-main.js`                    | Runs in the page's own JS world to tell the site's order grid to show all rows                                                               |
-| Popup           | `popup/`                                  | Reminder settings, manual check, stored-login status                                                                                         |
+| Popup           | `popup/`                                  | Reminder settings, manual check, sync, stored-login status                                                                                   |
+| Backup page     | `backup/`                                 | Export and import as a file                                                                                                                  |
 | Shared          | `shared.js`                               | Constants, storage keys, date helpers and the DOM-free parsing of the order history and cart pages                                           |
+|                 | `data.js`                                 | Ratings and settings: valid values, times of changes, and how to merge them                                                                  |
+|                 | `page.js`, `page.css`                     | What the popup and the backup page have in common                                                                                            |
 
 Things worth knowing:
 
 - **Languages.** `chrome.i18n` only answers in the browser's language, so when the site's
   differs, the matching `_locales` table is loaded. The site's language is taken from the
-  page's address (`/de_DE/`, `/en_DE/`), else from the selection in its footer. Links, one-click orders and notification clicks stay in the site's language; the
-  background checks always read the German pages, whose wording the parsing relies on.
+  page's `<html lang="de_DE">`. Links, one-click orders and notification clicks stay in the
+  site's language; the background checks always read the German pages, whose wording the
+  parsing relies on.
 - **"Ordered today?"** is answered from the order list the site embeds in its order-history
   page (pickup date of each order). The same function backs the reminder and the safety
   check before a one-click order. If the list cannot be read, the reminder falls back to
@@ -92,11 +110,24 @@ Things worth knowing:
   is compared with what the user has agreed to right before that. To order only one product,
   the others are removed with the request the site's own remove buttons send, one at a time;
   the cart is read again after each, and if anything else has changed, nothing is ordered.
+- **Ratings belong to product IDs.** Product tiles carry the ID, the order history only names
+  the dish. Until its ID is known (from a tile seen before, else from the order's details), a
+  dish cannot be rated there. Names are stored in one place only, the table that leads to the
+  ID. It has a part for each language, because the German and English names differ.
+- **Sync** uses `chrome.storage.sync`, which the browser carries from device to device. It works
+  where the browser syncs extensions: Chrome with a Google account, Edge with a Microsoft
+  account. Others, such as plain Chromium, keep the data on the device, and nothing ever gets
+  from one brand of browser to another; that is what the file is for. Every rating and every
+  setting has the time of its last change, and where two browsers disagree, the later change
+  counts, one by one. Each browser keeps a complete copy, so nothing is lost when one of them
+  was offline, or when the extension is uninstalled in one (Chrome then deletes the synced
+  data, and the others put them back). [docs/sync-example.json](docs/sync-example.json) shows
+  all that gets synced.
 - **Updates of an unpacked copy.** If its files are replaced and Chrome is only restarted,
   Chrome goes on running the old service worker from its cache. `background.js` notices that
   its version differs from the manifest's and reloads the extension.
 - **Permissions:** `alarms` (periodic check), `notifications` (reminders), `storage`
-  (settings, ratings, encrypted login) and access to `https://menuelounge.com/*` only.
+  (settings, ratings, encrypted login, sync) and access to `https://menuelounge.com/*` only.
 
 ## Development
 
@@ -109,7 +140,7 @@ npm run lint        # ESLint + Prettier
 npm run check       # manifest, files, message keys, store limits
 npm test            # unit tests (Node test runner, jsdom)
 npm run test:e2e    # the real extension in Chrome against a mock of the site
-npm run build       # dist/better-hofmann-menuelounge-extension-v<version>.zip for the store
+npm run build       # dist/better-hofmann-menuelounge-extension-v<version>.zip
 npm run verify      # lint + check + unit tests + build
 npm run store:status   # what the Chrome Web Store has published / in review (needs access)
 ```
@@ -131,7 +162,7 @@ test/e2e/         end-to-end tests and the mock site they run against
 test/helpers/     test doubles (chrome API, IndexedDB, DOM) and the mock site's pages
 scripts/          check-extension.mjs, build.mjs, publish-chrome-web-store.mjs,
                   sync-version.mjs, release-notes.mjs, make-images.py (icons, promo tile)
-docs/             publishing guide and store listing material
+docs/             publishing guide, store listing material, example of the synced data
 .github/          CI, the release workflow and Dependabot settings
 ```
 
@@ -156,6 +187,10 @@ For what the site answers there, the mock encodes what the extension expects. If
 changes its markup, expect to adjust `shared.js` (parsing) and the selectors at the top of
 the `content/` modules.
 
+The sync is tested with two browsers and Chrome's own sync engine, which writes to a file
+instead of a Google account there. Version 3.10.0 was also tried by hand in Chrome and Brave, but
+not in Edge.
+
 The upload to the Chrome Web Store is tested against a stand-in for Google's API that
 follows its reference documentation; the real API is only ever called by the release
 workflow.
@@ -167,7 +202,8 @@ workflow.
 2. Describe the release in `CHANGELOG.md`, commit, and open a pull request.
 3. Merge it. Every commit on `main` runs all checks and attaches the zip to a GitHub
    release: a new version becomes `vX.Y.Z` and is sent to the Chrome Web Store for review,
-   any other commit becomes a pre-release `vX.Y.Z-build.N`.
+   any other commit becomes a pre-release `vX.Y.Z-build.N`. The store refuses a manifest with
+   a `key`, so the upload leaves it out.
 
 The store step needs a one-time set-up, and the very first store submission is done by
 hand. Both are described in [docs/PUBLISHING.md](docs/PUBLISHING.md).

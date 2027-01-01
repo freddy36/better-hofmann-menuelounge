@@ -3,6 +3,44 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 3.10.0 – 2027-01-01
+
+### Added
+
+- **The same ratings and reminder settings in all your browsers.** They are synced through your
+  browser account (Google in Chrome, Microsoft in Edge) if sync for extensions is on there. If
+  two browsers disagree, the later change counts, separately for every rating and setting. The
+  stored login is never synced. It is on by default; a switch in the popup turns it off.
+- **Export and import** of ratings and settings as a file, from the popup: as a backup, or to
+  take them to a browser of another brand.
+- A copy installed by hand has the same ID as the version from the store, so they sync with each
+  other. In a browser that has both, the copy takes the place of the store version and goes on
+  with its data.
+
+### Changed
+
+- In the order history, a dish can be rated as soon as its product ID is known, normally after a
+  moment. Until now, such ratings could end up under the name of the dish.
+- The popup has two columns, so that nothing has to be scrolled.
+- The test notification no longer ends with "(Inoffiziell)".
+- The German texts say "Erinnerung" instead of "Reminder".
+
+### Fixed
+
+- Saving in the popup no longer overwrites settings that have been changed elsewhere since it was
+  opened.
+
+### Internal
+
+- Ratings are stored as `product ID: [rating, time]`, with numbers for the ratings and without
+  names. Names are only in the table that leads to the product ID, which now has a part for each
+  language. The language of a page is that of its `<html lang>`.
+- The setting `enabled` is now called `reminderEnabled`.
+- `background/migrate.js` converts the data of earlier versions; it is to be removed after
+  February 1, 2027. Ratings that are only stored under a name are dropped if the product ID for
+  that name is not known.
+- `extension/manifest.json` contains the store's public key; the upload to the store removes it.
+
 ## 3.9.0 – 2026-12-28
 
 ### Added
