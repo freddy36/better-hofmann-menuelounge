@@ -180,8 +180,8 @@ test/unit/        unit tests: parsing, reminder logic, vault, content scripts in
 test/e2e/         end-to-end tests and the mock site they run against
 test/helpers/     test doubles (chrome API, IndexedDB, DOM) and the mock site's pages
 scripts/          check-extension.mjs, build.mjs, publish-chrome-web-store.mjs,
-                  sync-version.mjs, release-notes.mjs, make-images.py (icons, promo tile)
-                  and lib/, e.g. the manifest for Firefox
+                  publish-firefox-add-ons.mjs, sync-version.mjs, release-notes.mjs,
+                  make-images.py (icons, promo tile) and lib/, e.g. the manifest for Firefox
 docs/             publishing guide, store listing material, example of the synced data
 .github/          CI, the release workflow and Dependabot settings
 ```
@@ -212,22 +212,22 @@ instead of a Google account there. In Firefox, the tests only see that the data 
 browser's sync storage. Version 3.10.0 was also tried by hand in Chrome, Brave and Firefox, but not
 in Edge.
 
-The upload to the Chrome Web Store is tested against a stand-in for Google's API that
-follows its reference documentation; the real API is only ever called by the release
-workflow.
+The uploads to the Chrome Web Store and addons.mozilla.org are tested against stand-ins for
+their APIs that follow the reference documentation; the real APIs are only ever called by the
+release workflow.
 
 ### Releasing
 
 1. `npm version minor --no-git-tag-version` (or `patch`, `major`, `4.0.0`): raises the
    version in `package.json` and in the extension.
 2. Describe the release in `CHANGELOG.md`, commit, and open a pull request.
-3. Merge it. Every commit on `main` runs all checks and attaches the zip to a GitHub
-   release: a new version becomes `vX.Y.Z` and is sent to the Chrome Web Store for review,
-   any other commit becomes a pre-release `vX.Y.Z-build.N`. The store refuses a manifest with
-   a `key`, so the upload leaves it out.
+3. Merge it. Every commit on `main` runs all checks and attaches both packages to a GitHub
+   release: a new version becomes `vX.Y.Z` and is sent to the Chrome Web Store and
+   addons.mozilla.org for review, any other commit becomes a pre-release `vX.Y.Z-build.N`.
+   Google refuses a manifest with a `key`, so the upload there leaves it out.
 
-The store step needs a one-time set-up, and the very first store submission is done by
-hand. Both are described in [docs/PUBLISHING.md](docs/PUBLISHING.md).
+Both stores need a one-time set-up, and the very first submission to each is done by hand.
+This is described in [docs/PUBLISHING.md](docs/PUBLISHING.md).
 
 ## License
 

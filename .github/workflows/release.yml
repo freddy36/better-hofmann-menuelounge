@@ -4,15 +4,15 @@ name: Release
 # builds the packages for Chrome and Firefox and attaches them to a GitHub release:
 #
 #   - a manifest version that has no release yet becomes release vX.Y.Z and, once
-#     the repository has been given access to the store, is uploaded to the Chrome
-#     Web Store (without the "key" in its manifest) and submitted for review;
+#     the repository has been given access to the stores, is submitted for review to
+#     the Chrome Web Store (without the "key" in its manifest) and addons.mozilla.org;
 #   - any other commit becomes a pre-release vX.Y.Z-build.N, which stays on GitHub.
 #
-# The store part is skipped until the repository variable CWS_EXTENSION_ID
-# exists. The one-time set-up is described in docs/PUBLISHING.md.
+# Each store is skipped until its repository variable exists: CWS_EXTENSION_ID or
+# AMO_API_KEY. The one-time set-up is described in docs/PUBLISHING.md.
 #
 # The workflow can also be started by hand for a tag that exists, for example
-# to test the store access ("status") or to send a release to the store later.
+# to test the store access ("status") or to send a release to the stores later.
 
 on:
   push:
@@ -24,7 +24,7 @@ on:
         required: true
         type: string
       store:
-        description: 'Chrome Web Store: submit for review, upload a draft only, only show the status, or skip'
+        description: 'Stores: submit for review, upload a draft only (Chrome), only show the status, or skip'
         type: choice
         default: publish
         options: [publish, upload, status, skip]
@@ -152,3 +152,35 @@ jobs:
           CWS_ACTION: ${{ inputs.store || vars.CWS_ACTION || 'publish' }}
           CWS_PUBLISH_TYPE: ${{ vars.CWS_PUBLISH_TYPE }}
         run: node scripts/publish-chrome-web-store.mjs dist/*-extension-v*.zip
+
+  firefox-add-ons:
+    name: addons.mozilla.org
+    needs: [package, github-release]
+    # Like the job above, and at the same time. Mozilla has no drafts, so there is no "upload".
+    if: >-
+      vars.AMO_API_KEY != '' && inputs.store != 'skip' && inputs.store != 'upload' &&
+      (github.event_name == 'workflow_dispatch' || needs.github-release.outputs.new_version == 'true')
+    concurrency:
+      group: firefox-add-ons
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: dist
+
+      - name: Send version ${{ needs.package.outputs.version }} to the store
+        env:
+          AMO_API_KEY: ${{ vars.AMO_API_KEY }}
+          AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+        run: node scripts/publish-firefox-add-ons.mjs ${{ inputs.store == 'status' && '--status' || 'dist/*-firefox-v*.zip' }}

@@ -118,6 +118,8 @@ The full privacy policy: [PRIVACY.md](https://github.com/freddy36/better-hofmann
 
 ## Notes for reviewers
 
+The release workflow sends this text with every version.
+
 ```
 The extension only works on https://menuelounge.com, a canteen ordering site. Customer accounts are issued through the user's employer, so I cannot provide a test account.
 
