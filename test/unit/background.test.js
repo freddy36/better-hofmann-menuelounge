@@ -91,7 +91,9 @@ describe('service worker set-up', () => {
   });
 
   test('its alarm, and only its alarm, runs a check', async () => {
-    const { chrome, calls } = await setUp({ notifyAfter: '00:00' });
+    // The check uses the real clock, and by default it does nothing on weekends.
+    const always = { notifyAfter: '00:00', reminderDays: [0, 1, 2, 3, 4, 5, 6] };
+    const { chrome, calls } = await setUp(always);
     chrome.alarms.onAlarm.emit({ name: 'something-else' });
     await tick();
     assert.equal(calls.length, 0);
